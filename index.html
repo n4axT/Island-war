@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>نجاة الجزيرة</title>
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--sea:#0b6e7f;--deep:#073b4c;--sand:#ffe3a3;--coral:#ff6b4a;--leaf:#2f9e62}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(var(--sea),var(--deep));color:#fff;font:500 17px Tajawal,sans-serif;padding:calc(20px + env(safe-area-inset-top)) 16px 30px;text-align:center}
+main{max-width:420px;margin:auto}
+h1{font:400 3rem Lalezar,sans-serif;margin:0;color:var(--sand)}
+.isle{font-size:4rem}
+input,button{width:100%;font:800 1.1rem Tajawal,sans-serif;border:0;border-radius:14px;padding:14px;margin:6px 0;text-align:center}
+button{background:var(--coral);color:#06222c;cursor:pointer}
+button.alt{background:var(--sand)}
+button:disabled{opacity:.45}
+#code{font:400 3.4rem Lalezar,sans-serif;letter-spacing:8px;direction:ltr;color:var(--sand)}
+ul{list-style:none;padding:0}
+li{background:#ffffff1f;border-radius:12px;padding:12px;margin:6px 0;border-inline-start:8px solid var(--leaf)}
+li.off{opacity:.5;border-color:#999}
+[hidden]{display:none}
+#msg{min-height:1.5em;color:var(--sand)}
+</style>
+</head>
+<body>
+<main>
+<div class="isle">🏝️⛵</div>
+<h1>نجاة الجزيرة</h1>
+<p id="msg" role="status">جاري الاتصال…</p>
+<section id="home" hidden>
+  <input id="name" maxlength="14" placeholder="اسمك">
+  <button id="create">أنشئ غرفة</button>
+  <input id="join" maxlength="5" placeholder="كود الغرفة" dir="ltr">
+  <button id="enter" class="alt">ادخل الغرفة</button>
+</section>
+<section id="room" hidden>
+  <div id="code"></div>
+  <button id="share" class="alt">أرسل رابط الدعوة</button>
+  <ul id="players"></ul>
+  <button id="start">ابدأ اللعبة</button>
+  <button id="leave" class="alt">اخرج من الغرفة</button>
+</section>
+</main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getDatabase,ref,get,set,update,remove,onValue,onDisconnect,runTransaction} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+// ضع إعدادات مشروعك هنا
+const firebaseConfig = {
+  apiKey: "AIzaSyAoPBeyFLL-KsvzxqVMoJwMRL1VL-k4_nA",
+  authDomain: "project-1-1b7fe.firebaseapp.com",
+  databaseURL: "https://project-1-1b7fe-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "project-1-1b7fe",
+  appId: "1:293724759004:web:29c9e351b8630ae3cfa519"
+};
+
+const $ = id => document.getElementById(id);
+const say = t => $("msg").textContent = t;
+let db, uid, code, seat, stops = [];
+
+const show = inRoom => { $("home").hidden = inRoom; $("room").hidden = !inRoom; };
+
+function watch(){
+  history.replaceState(null,"","?room="+code);
+  $("code").textContent = code; show(true);
+  const me = ref(db,`rooms/${code}/seats/${seat}/online`);
+  stops.push(onValue(ref(db,".info/connected"), async s => {
+    if(!s.val()) return;
+    await onDisconnect(me).set(false);
+    await set(me,true);
+  }));
+  stops.push(onValue(ref(db,"rooms/"+code), s => {
+    const r = s.val(); if(!r || !r.meta) return;
+    const list = Object.values(r.seats || {});
+    $("players").replaceChildren(...list.map(p => {
+      const li = document.createElement("li");
+      li.textContent = p.name + (p.uid===r.meta.host ? " 👑" : "") + (p.online ? "" : " (غير متصل)");
+      li.className = p.online ? "" : "off";
+      return li;
+    }));
+    const started = r.meta.status === "playing";
+    const host = r.meta.host === uid;
+    $("start").hidden = !host || started;
+    $("start").disabled = list.filter(p=>p.online).length < 2;
+    say(started ? "بدأت اللعبة ✅ المرحلة الأولى شغالة" : `اللاعبين ${list.length} من 8`);
+  }, () => say("تعذر قراءة الغرفة. تأكد من قواعد Firebase")));
+}
+
+async function joinRoom(c){
+  const name = $("name").value.trim();
+  if(!name) return say("اكتب اسمك أول");
+  const snap = await get(ref(db,"rooms/"+c));
+  if(!snap.exists()) return say("ما فيه غرفة بهذا الكود");
+  const r = snap.val(), seats = r.seats || {};
+  let mine = Object.keys(seats).find(i => seats[i].uid === uid);
+  if(mine === undefined){
+    if(r.meta.status !== "lobby") return say("اللعبة بدأت");
+    for(let i=0;i<8 && mine===undefined;i++){
+      try{
+        const t = await runTransaction(ref(db,`rooms/${c}/seats/${i}`),
+          v => v ? undefined : {uid,name,online:true}, {applyLocally:false});
+        if(t.committed) mine = i;
+      }catch(e){ /* مقعد سبقك عليه لاعب */ }
+    }
+    if(mine === undefined) return say("الغرفة ممتلئة");
+  }
+  code = c; seat = mine; watch();
+}
+
+async function createRoom(){
+  if(!$("name").value.trim()) return say("اكتب اسمك أول");
+  const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const c = Array.from({length:5},()=>abc[Math.random()*abc.length|0]).join("");
+  await set(ref(db,`rooms/${c}/meta`),{host:uid,status:"lobby"});
+  await joinRoom(c);
+}
+
+// يمنع الضغط المكرر ويعرض الأخطاء
+const act = (id,fn) => $(id).onclick = async () => {
+  $(id).disabled = true;
+  try{ await fn(); }catch(e){ console.error(e); say("صار خطأ: " + (e.code || e.message)); }
+  $(id).disabled = false;
+};
+
+act("create",createRoom);
+act("enter",()=>joinRoom($("join").value.trim().toUpperCase()));
+act("start",()=>update(ref(db,`rooms/${code}/meta`),{status:"playing"}));
+act("leave",async()=>{
+  stops.forEach(f=>f()); stops=[];
+  await onDisconnect(ref(db,`rooms/${code}/seats/${seat}/online`)).cancel();
+  await remove(ref(db,`rooms/${code}/seats/${seat}`));
+  history.replaceState(null,"",location.pathname); show(false); say("");
+});
+$("share").onclick = async () => {
+  try{
+    if(navigator.share) await navigator.share({url:location.href,title:"نجاة الجزيرة"});
+    else { await navigator.clipboard.writeText(location.href); say("انسخ الرابط تم"); }
+  }catch(e){}
+};
+
+try{
+  if(firebaseConfig.apiKey === "PUT_HERE") throw new Error("باقي إعدادات Firebase");
+  const app = initializeApp(firebaseConfig);
+  db = getDatabase(app);
+  uid = (await signInAnonymously(getAuth(app))).user.uid;
+  show(false); say("");
+  const c = new URLSearchParams(location.search).get("room");
+  if(c){ $("join").value = c; say("اكتب اسمك واضغط ادخل الغرفة"); }
+}catch(e){ say(e.message); }
+</script>
+</body>
+</html>
