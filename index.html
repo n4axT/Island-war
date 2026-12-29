@@ -8,7 +8,7 @@
 <style>
 :root{--sea:#0b6e7f;--deep:#073b4c;--sand:#ffe3a3;--coral:#ff6b4a;--leaf:#2f9e62}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:linear-gradient(var(--sea),var(--deep));color:#fff;font:500 17px Tajawal,sans-serif;padding:calc(20px + env(safe-area-inset-top)) 16px 30px;text-align:center}
+body{margin:0;min-height:100vh;background:#7fd0ee;color:#fff;font:500 17px Tajawal,sans-serif;padding:calc(20px + env(safe-area-inset-top)) 16px 30px;text-align:center}
 main{max-width:420px;margin:auto}
 h1{font:400 3rem Lalezar,sans-serif;margin:0;color:var(--sand)}
 .isle{font-size:4rem}
@@ -22,18 +22,60 @@ li{background:#ffffff1f;border-radius:12px;padding:12px;margin:6px 0;border-inli
 li.off{opacity:.5;border-color:#999}
 [hidden]{display:none}
 #msg{min-height:1.5em;color:var(--sand)}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+.wave{animation:sway 6s ease-in-out infinite alternate}.w2{animation-duration:4s;animation-delay:-2s}
+@keyframes sway{from{transform:translateX(-30px)}to{transform:translateX(30px)}}
+h1,#msg{text-shadow:0 3px 10px #05303ccc}
+button{position:relative;overflow:hidden;color:#fff;background:linear-gradient(160deg,#ffffff5c,#ffffff1f 45%,#ffffff33);-webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%);border:1px solid #ffffff80;border-radius:999px;box-shadow:inset 0 1px 1px #fff9,0 8px 22px #00303c55;text-shadow:0 1px 5px #002a35;transition:transform .35s cubic-bezier(.3,2.2,.5,1)}
+button:active{transform:scale(.92)}
+button.go{background:linear-gradient(160deg,#ff9a7de6,#ff6b4ab3)}
+.rip{position:absolute;width:30px;height:30px;margin:-15px;border-radius:50%;background:#fff8;pointer-events:none;animation:rip .6s ease-out forwards}
+@keyframes rip{to{transform:scale(14);opacity:0}}
+input{background:#ffffffe0;color:#073b4c}
+.panel,#room{background:#06384780;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:24px;padding:14px}
+.rise>*{animation:rise .6s cubic-bezier(.2,1.5,.4,1) both}
+.rise>:nth-child(2){animation-delay:.12s}.rise>:nth-child(3){animation-delay:.24s}.rise>:nth-child(4){animation-delay:.36s}.rise>:nth-child(5){animation-delay:.48s}
+@keyframes rise{from{opacity:0;transform:translateY(50px) scale(.8)}}
+#mute{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:52px;height:52px;padding:0}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
+<svg id="bg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3fa9dc"/><stop offset="1" stop-color="#ffe0b0"/></linearGradient></defs>
+<rect width="400" height="520" fill="url(#sky)"/><circle cx="320" cy="90" r="42" fill="#fff3b0"/>
+<rect y="500" width="400" height="300" fill="#1497a8"/>
+<path class="wave" fill="#21b0bb" d="M-60 560q40-22 80 0t80 0t80 0t80 0t80 0t80 0t80 0V800H-60z"/>
+<ellipse cx="200" cy="640" rx="190" ry="62" fill="#e9c27a"/><ellipse cx="200" cy="628" rx="170" ry="50" fill="#ffdf9e"/>
+<path d="M290 625q22-80-4-150" stroke="#8a5a32" stroke-width="15" fill="none" stroke-linecap="round"/>
+<g fill="#2f9e62"><path d="M286 475q-55-35-95 12q50-18 95-12"/><path d="M286 475q50-40 98 5q-52-18-98-5"/><path d="M286 475q-25-65-80-55q50 10 80 55"/><path d="M286 475q20-65 78-58q-48 15-78 58"/><path d="M286 475q-55 0-62 58q22-40 62-58"/></g>
+<circle cx="278" cy="484" r="9" fill="#6b4226"/><circle cx="295" cy="486" r="9" fill="#6b4226"/>
+<path class="wave w2" fill="#0b6e7f" d="M-60 700q40-25 80 0t80 0t80 0t80 0t80 0t80 0t80 0V800H-60z"/>
+</svg>
 <main>
-<div class="isle">🏝️⛵</div>
 <h1>نجاة الجزيرة</h1>
 <p id="msg" role="status">جاري الاتصال…</p>
-<section id="home" hidden>
+<section id="splash" class="rise">
+  <div class="isle">🏝️⛵</div>
+  <button id="begin" class="go" disabled>اضغط للبدء</button>
+</section>
+<section id="menu" class="rise" hidden>
+  <button id="play" class="go">العب</button>
+  <button id="how">شرح اللعبة</button>
+</section>
+<section id="help" class="panel rise" hidden>
+  <p>كل لاعب له جزيرة فيها 8 أراضي، وتتوزع أنواعها عشوائياً.</p>
+  <p>اجمع الموارد، وطوّر أراضيك، وقايض أصحابك على اللي ينقصك.</p>
+  <p>ابنِ أجزاء قاربك الأربعة، وأول واحد يهرب يفوز.</p>
+  <p>اللعب نفسه يوصل في المراحل الجاية.</p>
+  <button class="back">رجوع</button>
+</section>
+<section id="home" class="rise" hidden>
   <input id="name" maxlength="14" placeholder="اسمك">
-  <button id="create">أنشئ غرفة</button>
+  <button id="create" class="go">أنشئ غرفة</button>
   <input id="join" maxlength="5" placeholder="كود الغرفة" dir="ltr">
-  <button id="enter" class="alt">ادخل الغرفة</button>
+  <button id="enter" >ادخل الغرفة</button>
+  <button class="back">رجوع</button>
 </section>
 <section id="room" hidden>
   <div id="code"></div>
@@ -43,6 +85,7 @@ li.off{opacity:.5;border-color:#999}
   <button id="leave" class="alt">اخرج من الغرفة</button>
 </section>
 </main>
+<button id="mute" aria-label="الصوت">🔊</button>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -61,7 +104,49 @@ const $ = id => document.getElementById(id);
 const say = t => $("msg").textContent = t;
 let db, uid, code, seat, stops = [];
 
-const show = inRoom => { $("home").hidden = inRoom; $("room").hidden = !inRoom; };
+const view = id => ["splash","menu","help","home","room"].forEach(v => $(v).hidden = v !== id);
+const show = inRoom => view(inRoom ? "room" : "home");
+
+// أصوات مولّدة: أمواج وعصافير
+let ac, master, muted = false;
+function startSound(){
+  if(ac) return;
+  const A = window.AudioContext || window.webkitAudioContext; if(!A) return;
+  ac = new A(); master = ac.createGain(); master.connect(ac.destination);
+  const buf = ac.createBuffer(1, ac.sampleRate*4, ac.sampleRate), d = buf.getChannelData(0);
+  let last = 0;
+  for(let i=0;i<d.length;i++){ last = (last + .02*(Math.random()*2-1))/1.02; d[i] = last*3.5; }
+  [[.11,500],[.17,1100]].forEach(([speed,freq]) => {
+    const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), l = ac.createOscillator(), depth = ac.createGain();
+    src.buffer = buf; src.loop = true; f.type = "lowpass"; f.frequency.value = freq;
+    g.gain.value = .22; l.frequency.value = speed; depth.gain.value = .18;
+    l.connect(depth).connect(g.gain); src.connect(f).connect(g).connect(master); src.start(); l.start();
+  });
+  (function bird(){
+    if(ac.state === "running" && !muted){
+      const base = 2200 + Math.random()*1500;
+      for(let i=0;i<2+(Math.random()*3|0);i++){
+        const t = ac.currentTime + i*.16, o = ac.createOscillator(), g = ac.createGain();
+        o.frequency.setValueAtTime(base,t); o.frequency.exponentialRampToValueAtTime(base*1.4,t+.09);
+        g.gain.setValueAtTime(.001,t); g.gain.exponentialRampToValueAtTime(.07,t+.02); g.gain.exponentialRampToValueAtTime(.001,t+.12);
+        o.connect(g).connect(master); o.start(t); o.stop(t+.13);
+      }
+    }
+    setTimeout(bird, 2000 + Math.random()*4000);
+  })();
+}
+document.addEventListener("pointerdown", e => {
+  const b = e.target.closest("button"); if(!b || b.disabled) return;
+  const r = b.getBoundingClientRect(), x = document.createElement("span");
+  x.className = "rip"; x.style.left = e.clientX-r.left+"px"; x.style.top = e.clientY-r.top+"px";
+  b.append(x); setTimeout(()=>x.remove(),600);
+});
+document.addEventListener("click", () => { if(ac && ac.state !== "running") ac.resume(); });
+$("begin").onclick = () => { startSound(); view(new URLSearchParams(location.search).get("room") ? "home" : "menu"); };
+$("play").onclick = () => view("home");
+$("how").onclick = () => view("help");
+document.querySelectorAll(".back").forEach(b => b.onclick = () => { say(""); view("menu"); });
+$("mute").onclick = () => { startSound(); muted = !muted; if(master) master.gain.value = muted ? 0 : 1; $("mute").textContent = muted ? "🔇" : "🔊"; };
 
 function watch(){
   history.replaceState(null,"","?room="+code);
@@ -132,7 +217,7 @@ act("leave",async()=>{
   stops.forEach(f=>f()); stops=[];
   await onDisconnect(ref(db,`rooms/${code}/seats/${seat}/online`)).cancel();
   await remove(ref(db,`rooms/${code}/seats/${seat}`));
-  history.replaceState(null,"",location.pathname); show(false); say("");
+  history.replaceState(null,"",location.pathname); view("menu"); say("");
 });
 $("share").onclick = async () => {
   try{
@@ -146,7 +231,7 @@ try{
   const app = initializeApp(firebaseConfig);
   db = getDatabase(app);
   uid = (await signInAnonymously(getAuth(app))).user.uid;
-  show(false); say("");
+  $("begin").disabled = false; say("");
   const c = new URLSearchParams(location.search).get("room");
   if(c){ $("join").value = c; say("اكتب اسمك واضغط ادخل الغرفة"); }
 }catch(e){ say(e.message); }
