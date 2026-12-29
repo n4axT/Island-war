@@ -102,6 +102,7 @@ body.playing #bg{display:none}body.playing{background:#0d6fa8}
 <section id="help" class="panel rise" hidden>
   <p>كل لاعب له جزيرة فيها 8 أراضي، وتتوزع أنواعها عشوائياً.</p>
   <p>اجمع الموارد، وطوّر أراضيك، وقايض أصحابك على اللي ينقصك.</p>
+  <p>طوّر أرضك: المستوى 2 يعطي موردين، والمستوى 3 يعطي ثلاثة ومعها مورد عشوائي.</p>
   <p>ابنِ أجزاء قاربك الأربعة، وأول واحد يهرب يفوز.</p>
   <p>اللعب نفسه يوصل في المراحل الجاية.</p>
   <button class="back">رجوع</button>
@@ -118,6 +119,7 @@ body.playing #bg{display:none}body.playing{background:#0d6fa8}
   <button id="copy">انسخ كود الغرفة</button>
   <button id="share" class="alt">أرسل رابط الدعوة</button>
   <ul id="players"></ul>
+  <label id="botbox">البوتات 🤖 <select id="bots" style="font:800 1.1rem Tajawal;padding:8px;border-radius:10px"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
   <button id="start">ابدأ اللعبة</button>
   <button id="leave" class="alt">اخرج من الغرفة</button>
 </section>
@@ -132,6 +134,7 @@ body.playing #bg{display:none}body.playing{background:#0d6fa8}
   <button id="roll" class="go">ارمِ النرد</button>
   <button id="skip" hidden>تخطَّ دور الغائب</button>
   <div class="box"><p>قارب الهروب</p><svg id="boat" viewBox="0 0 200 150"><g data-p="hull"><path d="M15 100h170l-28 38H43z" fill="#8a5a32"/><path d="M15 100h170l-7 10H22z" fill="#c98d52"/></g><g data-p="sail"><path d="M96 10v90" stroke="#5b3a1f" stroke-width="7"/><path d="M102 14q70 35 62 76h-62z" fill="#fff"/><path d="M90 24L40 90h50z" fill="#ff6b4a"/></g><g data-p="engine"><circle cx="34" cy="122" r="16" fill="#6d6a75" stroke="#cfd8e3" stroke-width="5" stroke-dasharray="7 5"/></g><g data-p="crew"><circle cx="138" cy="82" r="9" fill="#f1c9a0"/><path d="M127 80a11 11 0 0122 0z" fill="#ffc400"/><path d="M126 100q1-12 12-12t12 12z" fill="#2563a8"/></g></svg><div id="parts"></div><p id="ready"></p><button id="escape" class="go" hidden>⛵ اهرب وفز!</button></div>
+  <div class="box"><p>بطاقات الحظ والتخريب</p><div id="cards"></div></div>
   <div class="box"><p>المقايضة</p><div id="trade"></div></div>
   <svg id="ship" viewBox="0 0 200 80"><path d="M8 46h184l-22 28H34z" fill="#c8402f"/><path d="M8 46h184l-4 6H13z" fill="#fff"/><rect x="152" y="14" width="24" height="32" fill="#fff"/><rect x="156" y="20" width="16" height="8" fill="#247"/><path fill="#2f9e62" d="M36 28h26v17H36z"/><path fill="#e8a400" d="M64 28h26v17H64z"/><path fill="#2563a8" d="M92 28h26v17H92z"/><path fill="#8a5a32" d="M120 28h26v17h-26z"/><path fill="#ff6b4a" d="M50 10h26v17H50z"/><path fill="#6d6a75" d="M78 10h26v17H78z"/></svg>
   <p>سفينة الشحن: اضغط المورد عشان تبيع حبة</p>
@@ -230,7 +233,7 @@ function island(pos, tiles, last){
   return pos.map(([x,y])=>`<polygon points="${hex(x,y,72)}" fill="#7fd6ee"/>`).join("") +
     pos.map(([x,y])=>`<polygon points="${hex(x,y,66)}" fill="#f3d796"/>`).join("") +
     tiles.map(([l,locked,owner],i) => { const [,,bg,art] = LAND[l.t], [x,y] = pos[i];
-      return `<g data-i="${i}" class="${last && !locked && l.n===last ? "hit" : ""}"><polygon points="${hex(x,y,55)}" fill="${bg}" stroke="${owner || "#0003"}" stroke-width="${owner ? 7 : 4}"/><g transform="translate(${x-28} ${y-46}) scale(.56)">${art}</g>${locked ? `<polygon points="${hex(x,y,55)}" fill="#14283acc"/><text x="${x}" y="${y-8}" font-size="28" text-anchor="middle">🔒</text>` : ""}<rect x="${x-18}" y="${y+12}" width="36" height="30" rx="7" fill="#fff"/><text x="${x}" y="${y+34}" font-size="21" font-weight="800" text-anchor="middle" fill="${l.n===6||l.n===8 ? "#c4161c" : "#073b4c"}">${l.n || "❄"}</text></g>`; }).join("");
+      return `<g data-i="${i}" class="${last && !locked && l.n===last ? "hit" : ""}"><polygon points="${hex(x,y,55)}" fill="${bg}" stroke="${owner || "#0003"}" stroke-width="${owner ? 7 : 4}"/><g transform="translate(${x-28} ${y-46}) scale(.56)">${art}</g>${locked ? `<polygon points="${hex(x,y,55)}" fill="#14283acc"/><text x="${x}" y="${y-8}" font-size="28" text-anchor="middle">🔒</text>` : ""}<rect x="${x-18}" y="${y+12}" width="36" height="30" rx="7" fill="#fff"/><text x="${x}" y="${y+34}" font-size="21" font-weight="800" text-anchor="middle" fill="${l.n===6||l.n===8 ? "#c4161c" : "#073b4c"}">${l.n || "❄"}</text>${l.v ? `<text x="${x}" y="${y-36}" font-size="17" text-anchor="middle">${"⭐".repeat(l.v)}</text>` : ""}</g>`; }).join("");
 }
 const mine_ = (l) => [l, !l.o && l.t!=="x", null];
 const midTiles = g => g.mid.map(l => [l, !l.o, l.o ? color(l.o) : null]);
@@ -258,26 +261,28 @@ function render(g, r){
   $("board").querySelectorAll("g[data-i]").forEach(el => el.onclick = () => { pick = +el.dataset.i; render(G,R); });
   const l = pick===null ? null : lands[pick];
   const can = l && !l.o && l.t!=="x" && (mid ? win : own), price = mid ? MIDPRICE : LANDPRICE;
-  $("buy").hidden = !can;
-  if(can){
-    $("buy").textContent = `اشترِ ${LAND[l.t][0]} بـ ${price}` + (mine ? "" : " (في دورك)");
-    $("buy").disabled = !mine || me.money < price;
+  const up = l && (mid ? l.o===uid : own && l.o) && (l.v||1) < 3;
+  $("buy").hidden = !can && !up;
+  if(can || up){
+    const cost = up ? UP[l.v||1] : price;
+    $("buy").textContent = (up ? `طوّر ${LAND[l.t][0]} للمستوى ${(l.v||1)+1}` : `اشترِ ${LAND[l.t][0]}`) + ` بـ ${cost}` + (mine ? "" : " (في دورك)");
+    $("buy").disabled = !mine || me.money < cost;
   }
   $("res").replaceChildren(...KEYS.map(k => {
     const b = document.createElement("button");
-    b.innerHTML = `${LAND[k][1]} ${me.r[k]}<br>💰${g.prices[k]}`;
+    b.innerHTML = `${LAND[k][1]} ${me.r[k]}<br>💰${g.prices[k]*(g.boost && mine ? 2 : 1)}`;
     b.className = g.prices[k] === 30 ? "hot" : "";
     b.disabled = !mine || !me.r[k];
-    b.onclick = () => act2(x => { const m = x.p[uid]; if(!m.r[k]) return; m.r[k]--; m.money += x.prices[k]; });
+    b.onclick = () => act2(x => { const m = x.p[uid]; if(!m.r[k]) return; m.r[k]--; m.money += x.prices[k]*(x.boost ? 2 : 1); });
     return b;
   }));
   if(fresh && g.count) roll2(g); else if(!rolling) $("dice").innerHTML = die(g.a)+die(g.b);
   const cur = Object.values(r.seats||{}).find(x=>x.uid===g.uid);
   $("roll").disabled = !mine || !!g.ch;
   $("roll").textContent = !mine ? "دور " + g.p[g.uid].name : g.rolled ? "أنهِ دورك" : "ارمِ النردين";
-  $("skip").hidden = mine || r.meta.host!==uid || !!(cur && cur.online);
+  $("skip").hidden = mine || isBot(g.uid) || r.meta.host!==uid || !!(cur && cur.online);
   if(g.winner) $("roll").disabled = true;
-  drawCh(g,r); drawBoat(g,r); drawTrade(g);
+  drawCh(g,r); drawBoat(g,r); drawTrade(g); drawCards(g); botRun(g,r);
   if(g.offer && mine && r.tr?.[g.offer.id]) setTimeout(settle,0);
   $("winner").hidden = !g.winner;
   if(g.winner) $("wname").textContent = "🎉 فاز " + g.p[g.winner].name;
@@ -401,7 +406,9 @@ function drawCh(g,r){
 }
 function endChallenge(ch){
   if(!G.ch || G.ch!==ch) return;
-  const subs = R.ch?.[ch] || {};
+  const subs = {...R.ch?.[ch]};
+  const range = [[100,900],[965,982],[300,650],[5000,11000],[4000,10000]][G.kind];
+  G.order.filter(isBot).forEach(id => subs[id] = range[0]+Math.random()*(range[1]-range[0]));
   act2(g => {
     const ids = Object.keys(subs).filter(id=>g.p[id]), pts = {...g.pts};
     ids.forEach(id => pts[id] = (pts[id]||0) + ids.filter(o=>subs[o]>subs[id]).length);
@@ -445,22 +452,130 @@ $("chend").onclick = () => endChallenge(G.ch);
 
 function nextTurn(g){
   const i = (g.order.indexOf(g.uid)+1) % g.order.length;
-  g.uid = g.order[i]; g.rolled = false; g.offer = null;
+  g.uid = g.order[i]; g.rolled = false; g.offer = null; g.bought = false; g.boost = false;
   if(i===0){ g.round++; g.prices = makePrices(); if((g.round-1)%5===0){ g.ch = g.round*10; g.kinds = shuffle([0,1,2,3,4]).slice(0,2); g.kind = g.kinds[0]; g.pts = null; g.win = null; } }
 }
 async function act2(change){
   const g = structuredClone(G); change(g);
   try{ await set(ref(db,`rooms/${code}/game`), g); }catch(e){ say("صار خطأ: " + e.message); }
 }
+const UP = {1:50, 2:90};
+function produce(p,l,round){
+  const x = p.dbl===round ? 2 : 1, v = (l.v||1);
+  if(l.t==="g"){ p.money += 30*v*x; return; }
+  p.r[l.t] += v*x;
+  if(v===3){ const others = KEYS.filter(k=>k!==l.t); p.r[others[Math.random()*others.length|0]]++; }
+}
+const CARD = {
+  storm:["🌪️ إعصار","ينزل مستوى أرض عند خصم",true], pirate:["🏴‍☠️ قرصنة","يسرق موردين أو 30 فلوس",true],
+  shield:["🛡️ درع","يصد هجوم واحد تلقائياً",false], double:["✨ إنتاج مضاعف","إنتاجك مضاعف الجولة الجاية",false],
+  fix:["🔧 إصلاح مجاني","يرجع أرض ضربها الإعصار",false], deal:["🤝 تجارة ذكية","تبيع بضعف السعر في دورك",false]
+};
+const CARDPRICE = 40;
+let target = "";
+function drawCards(g){
+  const me = g.p[uid], mine = g.uid===uid && !g.winner, box = $("cards");
+  box.textContent = "";
+  const btn = (label,off,fn) => { const b = document.createElement("button"); b.textContent = label; b.disabled = off; b.onclick = fn; box.append(b); };
+  btn(`🃏 اشترِ بطاقة بـ ${CARDPRICE}` + (g.bought && mine ? " (مرة بالدور)" : ""), !mine || g.bought || me.money<CARDPRICE, () => act2(x => {
+    const m = x.p[uid], keys = Object.keys(CARD), k = keys[Math.random()*keys.length|0];
+    m.money -= CARDPRICE; m.c = {...m.c, [k]:(m.c?.[k]||0)+1}; x.bought = true; coins();
+  }));
+  const rivals = g.order.filter(id=>id!==uid);
+  if(!rivals.includes(target)) target = rivals[0] || "";
+  if(me.c?.storm || me.c?.pirate){
+    const sel = document.createElement("select");
+    rivals.forEach(id => sel.add(new Option(g.p[id].name, id)));
+    sel.value = target; sel.onchange = () => target = sel.value;
+    box.append("الهدف: ", sel);
+  }
+  Object.entries(CARD).forEach(([k,[name,info]]) => {
+    const n = me.c?.[k] || 0;
+    if(n) btn(`${name} ×${n}: ${info}`, !mine || k==="shield", () => useCard(k));
+  });
+}
+function useCard(k){
+  let fail = "";
+  const g = structuredClone(G), me = g.p[uid], foe = g.p[target], name = CARD[k][0];
+  if(CARD[k][2]){
+    if(!foe) return say("ما فيه خصم");
+    if(foe.hit===g.round) return say("هذا اللاعب انهاجم هالجولة، جرب غيره");
+    const land = foe.lands.filter(l=>l.o && (l.v||1)>1).sort((a,b)=>(b.v||1)-(a.v||1))[0];
+    if(k==="storm" && !land) return say("ما عنده أرض مطورة");
+    foe.hit = g.round;
+    if(foe.c?.shield){ foe.c.shield--; g.note = `درع ${foe.name} صد ${name}`; }
+    else if(k==="storm"){ land.v--; land.dmg = true; g.note = `${name} ضرب ${foe.name}`; }
+    else {
+      const r = KEYS.filter(x=>foe.r[x]).sort(()=>Math.random()-.5)[0];
+      if(r){ const n = Math.min(2,foe.r[r]); foe.r[r]-=n; me.r[r]+=n; }
+      else { const n = Math.min(30,foe.money); foe.money-=n; me.money+=n; }
+      g.note = `${me.name} سرق من ${foe.name}`;
+    }
+  } else if(k==="fix"){
+    const l = me.lands.find(l=>l.dmg);
+    if(!l) return say("ما عندك أرض متضررة");
+    l.v = (l.v||1)+(l.v<3 ? 1 : 0); if(!l.v) l.v = 2; l.dmg = false; g.note = `${me.name} أصلح أرضه`;
+  } else if(k==="double"){ me.dbl = g.round+1; g.note = `${me.name} فعّل الإنتاج المضاعف`; }
+  else { if(g.boost) return say("مفعلة من قبل"); g.boost = true; g.note = `${me.name} فعّل التجارة الذكية`; }
+  me.c[k]--;
+  set(ref(db,`rooms/${code}/game`), g).catch(e => say("صار خطأ: " + e.message));
+}
+let botCount = 0, botT = 0;
+const isBot = id => String(id).startsWith("bot");
+$("bots").onchange = () => { botCount = +$("bots").value; $("start").disabled = Object.values(R?.seats||{}).filter(p=>p.online).length + botCount < 2; };
+function botStep(){
+  if(!G || G.winner || G.ch || !isBot(G.uid)) return;
+  if(!G.rolled) return turn();
+  act2(g => {
+    const id = g.uid, m = g.p[id], todo = () => Object.keys(PARTS).filter(q=>!m.boat[q]);
+    // المورد الناقص تشتريه البوتات من السفينة بـ30
+    todo().forEach(q => Object.entries(PARTS[q][1]).forEach(([k,n]) => {
+      if(k!=="m" && !m.lands.some(l=>l.t===k)) while(m.r[k]<n && m.money>=30){ m.r[k]++; m.money-=30; }
+    }));
+    todo().forEach(q => {
+      const cost = Object.entries(PARTS[q][1]);
+      if(cost.every(([k,n])=>has(m,k)>=n)){ cost.forEach(([k,n])=>add(m,k,-n)); m.boat[q] = true; }
+    });
+    if(!todo().length && !m.ready) m.ready = g.round + Math.max(1, 4-workers(m));
+    KEYS.forEach(k => {
+      const keep = Math.max(0, ...todo().map(q=>PARTS[q][1][k]||0));
+      if(m.r[k]>keep){ m.money += (m.r[k]-keep)*g.prices[k]; m.r[k] = keep; }
+    });
+    const lock = m.lands.find(l=>!l.o && l.t!=="x"), up = m.lands.find(l=>l.o && l.t!=="x" && (l.v||1)<3);
+    const mid = (g.win||[]).includes(id) && g.mid.find(l=>!l.o);
+    if(mid && m.money>=MIDPRICE){ mid.o = id; m.money -= MIDPRICE; }
+    else if(lock && m.money>=LANDPRICE){ lock.o = true; m.money -= LANDPRICE; }
+    else if(up && m.money>=UP[up.v||1]+80){ m.money -= UP[up.v||1]; up.v = (up.v||1)+1; }
+    if(m.ready && g.round>=m.ready) g.winner = id;
+    nextTurn(g);
+  });
+}
+function botAnswer(){
+  const o = G.offer; if(!o || !isBot(o.to)) return;
+  act2(g => {
+    const a = g.p[g.uid], b = g.p[o.to], worth = (k,n) => k==="m" ? n : n*15;
+    if(has(a,o.give)>=o.gn && has(b,o.get)>=o.tn && worth(o.give,o.gn)>=worth(o.get,o.tn)){
+      add(a,o.give,-o.gn); add(b,o.give,o.gn); add(b,o.get,-o.tn); add(a,o.get,o.tn); g.note = "البوت وافق على المقايضة";
+    } else g.note = "البوت رفض العرض";
+    g.offer = null;
+  });
+}
+function botRun(g,r){
+  if(r.meta.host!==uid || botT || g.winner || g.ch) return;
+  if(g.offer && isBot(g.offer.to)) botT = setTimeout(() => { botT = 0; botAnswer(); }, 1200);
+  else if(isBot(g.uid)) botT = setTimeout(() => { botT = 0; botStep(); }, 1600);
+}
 const turn = () => act2(g => {
   if(g.rolled) return nextTurn(g);
   g.a = d6(); g.b = d6(); g.last = g.a+g.b; g.count++; g.rolled = true; g.note = "";
-  Object.values(g.p).forEach(p => p.lands.forEach(l => { if(l.o && l.n===g.last) p.r[l.t]++; }));
-  g.mid.forEach(l => { if(l.o && l.n===g.last){ if(l.t==="g") g.p[l.o].money += 30; else g.p[l.o].r[l.t]++; } });
+  Object.values(g.p).forEach(p => p.lands.forEach(l => { if(l.o && l.n===g.last) produce(p,l,g.round); }));
+  g.mid.forEach(l => { if(l.o && l.n===g.last){ produce(g.p[l.o],l,g.round); } });
   if(g.last===2){ g.p[g.uid].money += 50; g.note = "واحد وواحد: بونص 50 💰"; }
 });
 async function startGame(){
   const list = Object.values(R.seats).filter(p=>p.online);
+  const room = Math.min(botCount, 8-list.length);
+  for(let i=1;i<=room;i++) list.push({uid:"bot"+i, name:"🤖 بوت "+i});
   const p = {}, lack = shuffle([...KEYS]);
   list.forEach((x,i) => p[x.uid] = {name:x.name, money:100, boat:{hull:false,sail:false,engine:false,crew:false}, ready:0, lands:makeLands(lack[i%5]), r:{w:0,h:0,i:0,s:0,k:0}});
   await set(ref(db,`rooms/${code}/game`), {uid, order:list.map(x=>x.uid), a:1, b:1, last:0, count:0, round:1, rolled:false, note:"", prices:makePrices(), p, ch:0, mid:["g",...KEYS].map((t,i)=>({t, n:[8,4,5,9,10,6,11][i], o:""}))});
@@ -531,7 +646,8 @@ function watch(){
     const started = r.meta.status === "playing";
     const host = r.meta.host === uid;
     $("start").hidden = !host || started;
-    $("start").disabled = list.filter(p=>p.online).length < 2;
+    $("botbox").hidden = !host || started;
+    $("start").disabled = list.filter(p=>p.online).length + botCount < 2;
     say(started ? "بدأت اللعبة ✅ المرحلة الأولى شغالة" : `اللاعبين ${list.length} من 8`);
   }, () => say("تعذر قراءة الغرفة. تأكد من قواعد Firebase")));
 }
@@ -579,9 +695,17 @@ $("roll").onclick = turn;
 $("skip").onclick = () => act2(nextTurn);
 $("buy").onclick = () => act2(g => {
   const m = g.p[uid], mid = viewed==="mid", l = mid ? g.mid[pick] : m.lands[pick];
-  const price = mid ? MIDPRICE : LANDPRICE;
-  if(!l || l.o || l.t==="x" || m.money < price || (mid && !(g.win||[]).includes(uid))) return;
-  l.o = mid ? uid : true; m.money -= price; pick = null; coins();
+  if(!l || l.t==="x") return;
+  if(mid ? l.o===uid : l.o){
+    const v = l.v||1;
+    if(v>=3 || m.money<UP[v]) return;
+    m.money -= UP[v]; l.v = v+1;
+  } else {
+    const price = mid ? MIDPRICE : LANDPRICE;
+    if(l.o || m.money<price || (mid && !(g.win||[]).includes(uid))) return;
+    m.money -= price; l.o = mid ? uid : true;
+  }
+  coins();
 });
 $("copy").onclick = async () => { try{ await navigator.clipboard.writeText(code); say("انتسخ الكود ✅"); }catch(e){ say("ما قدرت أنسخ، الكود: " + code); } };
 act("leave",async()=>{
