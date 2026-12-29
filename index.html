@@ -38,6 +38,19 @@ input{background:#ffffffe0;color:#073b4c}
 @keyframes rise{from{opacity:0;transform:translateY(50px) scale(.8)}}
 #mute{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:52px;height:52px;padding:0}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+body.playing h1,body.playing #bg+main .isle{display:none}
+#isle{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;background:#ffdf9e;border:10px solid #e9c27a;border-radius:44% 40% 46% 42%/22% 26% 22% 26%;padding:26px 10px;box-shadow:0 0 0 10px #7fe0e066}
+.land{width:30%;position:relative;background:#fff;color:#073b4c;border-radius:18px;padding:4px;font-weight:800;font-size:.95rem;box-shadow:0 5px 0 #0003}
+.land svg{display:block;width:100%;border-radius:14px}
+.land b{position:absolute;top:-6px;right:-4px;width:28px;height:28px;line-height:30px;border-radius:50%;background:var(--coral);color:#fff}
+.hit{animation:hit .7s 2 cubic-bezier(.3,2,.5,1);outline:4px solid #ffd23f}
+@keyframes hit{50%{transform:translateY(-10px) scale(1.12)}}
+#res{display:flex;gap:4px;justify-content:center;margin:12px 0}
+#res span{flex:1;background:#06384799;border-radius:14px;padding:6px 0;font-weight:800}
+#who{display:flex;gap:6px;overflow-x:auto}#who button{width:auto;flex:none;padding:8px 14px;font-size:.95rem}
+#who .sel{outline:3px solid #ffd23f;outline-offset:-3px}
+#die{font:400 3rem Lalezar,sans-serif;width:72px;height:72px;margin:10px auto;border-radius:18px;background:#fff;color:#073b4c;line-height:78px}
+.spin{animation:spin .6s ease-out}@keyframes spin{from{transform:rotate(-360deg) scale(.4)}}
 </style>
 </head>
 <body>
@@ -79,10 +92,20 @@ input{background:#ffffffe0;color:#073b4c}
 </section>
 <section id="room" hidden>
   <div id="code"></div>
+  <button id="copy">انسخ كود الغرفة</button>
   <button id="share" class="alt">أرسل رابط الدعوة</button>
   <ul id="players"></ul>
   <button id="start">ابدأ اللعبة</button>
   <button id="leave" class="alt">اخرج من الغرفة</button>
+</section>
+<section id="game" hidden>
+  <div id="who"></div>
+  <p id="owner"></p>
+  <div id="isle"></div>
+  <div id="res"></div>
+  <div id="die">🎲</div>
+  <button id="roll" class="go">ارمِ النرد</button>
+  <button id="skip" hidden>تخطَّ دور الغائب</button>
 </section>
 </main>
 <button id="mute" aria-label="الصوت">🔊</button>
@@ -104,8 +127,68 @@ const $ = id => document.getElementById(id);
 const say = t => $("msg").textContent = t;
 let db, uid, code, seat, stops = [];
 
-const view = id => ["splash","menu","help","home","room"].forEach(v => $(v).hidden = v !== id);
+const view = id => { ["splash","menu","help","home","room","game"].forEach(v => $(v).hidden = v !== id); document.body.classList.toggle("playing", id === "game"); };
 const show = inRoom => view(inRoom ? "room" : "home");
+
+// الأراضي: الاسم والرمز ولون الخلفية والرسم
+const tree = (x,y) => `<path d="M${x} ${y}l13 26h-26z M${x} ${y+13}l17 30h-34z" fill="#1f7a46"/><rect x="${x-4}" y="${y+42}" width="8" height="10" fill="#7a4a25"/>`;
+const sheep = (x,y) => `<path d="M${x-10} ${y+8}v14M${x+10} ${y+8}v14" stroke="#333" stroke-width="5"/><ellipse cx="${x}" cy="${y}" rx="21" ry="15" fill="#fff"/><circle cx="${x+19}" cy="${y-6}" r="9" fill="#333"/>`;
+const LAND = {
+  w:["غابة","🪵","#9fd98b",tree(28,22)+tree(72,30)+tree(48,42)],
+  h:["مزرعة","🌾","#f6d04d",[18,40,62,84].map(x=>`<path d="M${x} 92V30" stroke="#a8761b" stroke-width="4"/><path d="M${x} 24v30M${x-9} 30l9 12 9-12M${x-9} 46l9 12 9-12" stroke="#fff3a6" stroke-width="6" fill="none" stroke-linecap="round"/>`).join("")],
+  i:["منجم","⛓️","#b9a99a",`<path d="M4 86L38 22l20 34 12-18 26 48z" fill="#6d6a75"/><path d="M28 86V66a18 18 0 0136 0v20z" fill="#2b2730"/><circle cx="74" cy="76" r="9" fill="#cfd8e3"/><circle cx="86" cy="82" r="7" fill="#e8eef5"/>`],
+  s:["ماشية","🐑","#8ccf6d",sheep(36,38)+sheep(62,68)],
+  k:["عمال","👷","#f3b27a",`<circle cx="50" cy="46" r="18" fill="#f1c9a0"/><path d="M28 40a22 22 0 0144 0z" fill="#ffc400"/><rect x="24" y="37" width="52" height="7" rx="3" fill="#e0a800"/><path d="M22 92q4-28 28-28t28 28z" fill="#2563a8"/>`],
+  x:["ثلج","❄️","#cfeeff",`<path d="M0 74q25-24 50 0t50 0v26H0z" fill="#fff"/><path d="M50 16v46M30 27l40 24M70 27L30 51" stroke="#4aa8d8" stroke-width="6" stroke-linecap="round"/>`]
+};
+const d6 = () => 1 + (Math.random()*6|0);
+function makeLands(){
+  const l = Array.from({length:7},()=>({t:"whisk"[Math.random()*5|0],n:d6()}));
+  l.splice(Math.random()*8|0,0,{t:"x",n:0});
+  return l;
+}
+let G, R, viewed, seen = 0;
+function render(g, r){
+  G = g; R = r; if(!g.p[viewed]) viewed = uid;
+  const fresh = g.count !== seen; seen = g.count;
+  view("game");
+  $("who").replaceChildren(...g.order.map(id => {
+    const b = document.createElement("button");
+    b.textContent = (id===g.uid ? "🎲 " : "") + g.p[id].name;
+    b.className = id===viewed ? "sel" : "";
+    b.onclick = () => { viewed = id; render(G,R); };
+    return b;
+  }));
+  const p = g.p[viewed];
+  $("owner").textContent = viewed===uid ? "جزيرتك" : "جزيرة " + p.name;
+  $("isle").innerHTML = p.lands.map(l => { const [name,,bg,art] = LAND[l.t];
+    return `<div class="land${fresh && l.n===g.last ? " hit" : ""}"><svg viewBox="0 0 100 100"><rect width="100" height="100" fill="${bg}"/>${art}</svg>${name}${l.n ? `<b>${l.n}</b>` : ""}</div>`; }).join("");
+  $("res").innerHTML = [..."whisk"].map(k => `<span>${LAND[k][1]}<br>${p.r[k]}</span>`).join("");
+  $("die").textContent = g.last || "🎲";
+  if(fresh && g.last){ $("die").classList.remove("spin"); void $("die").offsetWidth; $("die").classList.add("spin"); }
+  const mine = g.uid===uid, cur = Object.values(r.seats||{}).find(x=>x.uid===g.uid);
+  $("roll").disabled = !mine;
+  $("roll").textContent = mine ? "ارمِ النرد" : "دور " + g.p[g.uid].name;
+  $("skip").hidden = mine || r.meta.host!==uid || !!(cur && cur.online);
+  say("");
+}
+function nextTurn(g){ g.uid = g.order[(g.order.indexOf(g.uid)+1) % g.order.length]; }
+async function play(rollIt){
+  const g = structuredClone(G);
+  if(rollIt){
+    g.last = d6(); g.count++;
+    Object.values(g.p).forEach(p => p.lands.forEach(l => { if(l.n===g.last) p.r[l.t]++; }));
+  }
+  nextTurn(g);
+  await set(ref(db,`rooms/${code}/game`), g);
+}
+async function startGame(){
+  const list = Object.values(R.seats).filter(p=>p.online);
+  const p = {};
+  list.forEach(x => p[x.uid] = {name:x.name, lands:makeLands(), r:{w:0,h:0,i:0,s:0,k:0}});
+  await set(ref(db,`rooms/${code}/game`), {uid, order:list.map(x=>x.uid), last:0, count:0, p});
+  await update(ref(db,`rooms/${code}/meta`),{status:"playing"});
+}
 
 // أصوات مولّدة: أمواج وعصافير
 let ac, master, muted = false;
@@ -160,6 +243,8 @@ function watch(){
   stops.push(onValue(ref(db,"rooms/"+code), s => {
     const r = s.val(); if(!r || !r.meta) return;
     const list = Object.values(r.seats || {});
+    R = r;
+    if(r.meta.status === "playing" && r.game){ render(r.game, r); return; }
     $("players").replaceChildren(...list.map(p => {
       const li = document.createElement("li");
       li.textContent = p.name + (p.uid===r.meta.host ? " 👑" : "") + (p.online ? "" : " (غير متصل)");
@@ -212,7 +297,10 @@ const act = (id,fn) => $(id).onclick = async () => {
 
 act("create",createRoom);
 act("enter",()=>joinRoom($("join").value.trim().toUpperCase()));
-act("start",()=>update(ref(db,`rooms/${code}/meta`),{status:"playing"}));
+act("start",startGame);
+$("roll").onclick = async () => { $("roll").disabled = true; try{ await play(true); }catch(e){ say("صار خطأ: " + e.message); $("roll").disabled = false; } };
+$("skip").onclick = () => play(false).catch(e => say("صار خطأ: " + e.message));
+$("copy").onclick = async () => { try{ await navigator.clipboard.writeText(code); say("انتسخ الكود ✅"); }catch(e){ say("ما قدرت أنسخ، الكود: " + code); } };
 act("leave",async()=>{
   stops.forEach(f=>f()); stops=[];
   await onDisconnect(ref(db,`rooms/${code}/seats/${seat}/online`)).cancel();
