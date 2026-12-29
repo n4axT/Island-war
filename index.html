@@ -74,6 +74,17 @@ body.playing #bg{display:none}body.playing{background:#0d6fa8}
 .grid{display:grid;grid-template-columns:repeat(3,80px);gap:8px}
 #area{width:100%;max-width:340px}#area .big{height:170px;font-size:2rem}
 .sail{width:240px;animation:sway 3s ease-in-out infinite alternate}
+body.playing{padding-bottom:190px}
+#dock{position:fixed;left:0;right:0;bottom:0;z-index:3;background:#063847f2;border-radius:22px 22px 0 0;padding:6px 10px calc(8px + env(safe-area-inset-bottom));max-width:480px;margin:auto}
+#dock button{margin:3px 0;padding:11px}
+#sheet{max-height:48vh;overflow-y:auto;overscroll-behavior:contain}
+#sheet>div{margin:4px 0}#sheet p{margin:6px}#sheet #boat{width:150px}#sheet #ship{width:110px}
+#tabs{display:flex;gap:6px}#tabs button{flex:1;padding:9px 0;font-size:.95rem;border-radius:14px}
+#tabs .sel{background:#e8a400}
+body.playing #mute{top:calc(4px + env(safe-area-inset-top));bottom:auto;left:6px;width:34px;height:34px;font-size:.8rem}
+body.playing main{padding-top:30px}
+body.playing #openmap,body.playing #midbtn{width:49%;padding:9px;font-size:.95rem}
+body.playing #msg{position:fixed;top:env(safe-area-inset-top);left:50px;right:50px;z-index:4;margin:4px}
 </style>
 </head>
 <body>
@@ -565,6 +576,26 @@ function botRun(g,r){
   if(g.offer && isBot(g.offer.to)) botT = setTimeout(() => { botT = 0; botAnswer(); }, 1200);
   else if(isBot(g.uid)) botT = setTimeout(() => { botT = 0; botStep(); }, 1600);
 }
+// الشريط السفلي والتبويبات
+(function(){
+  const dock = document.createElement("div"), sheet = document.createElement("div"), tabs = document.createElement("div");
+  dock.id = "dock"; sheet.id = "sheet"; tabs.id = "tabs";
+  const sell = document.createElement("div");
+  sell.append($("ship"), $("res").previousElementSibling, $("res"));
+  const panels = [["💰 بيع",sell],["⛵ القارب",$("parts").parentElement],["🃏 بطاقات",$("cards").parentElement],["🤝 مقايضة",$("trade").parentElement]];
+  const buttons = panels.map(([label,panel]) => {
+    const b = document.createElement("button");
+    b.textContent = label; panel.hidden = true; sheet.append(panel);
+    b.onclick = () => {
+      const open = panel.hidden;
+      panels.forEach(([,p],i) => { p.hidden = true; buttons[i].className = ""; });
+      panel.hidden = !open; b.className = open ? "sel" : "";
+    };
+    tabs.append(b); return b;
+  });
+  dock.append(sheet, $("buy"), $("skip"), tabs, $("roll"));
+  $("game").append(dock);
+})();
 const turn = () => act2(g => {
   if(g.rolled) return nextTurn(g);
   g.a = d6(); g.b = d6(); g.last = g.a+g.b; g.count++; g.rolled = true; g.note = "";
