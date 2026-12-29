@@ -64,6 +64,10 @@ body.playing #bg{display:none}body.playing{background:#0d6fa8}
 #ship{display:block;width:170px;margin:6px auto -4px;animation:sway 5s ease-in-out infinite alternate}
 #res{margin-top:0}#res button{flex:1;margin:0;padding:6px 0;border-radius:14px;font-size:.9rem;line-height:1.5}
 #res .hot{background:#e8a400}
+.full{position:fixed;inset:0;z-index:5;background:#0d6fa8;padding:calc(16px + env(safe-area-inset-top)) 16px 20px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.full[hidden]{display:none}
+#mapsvg{flex:1;width:100%;min-height:0;touch-action:none}
+#clock{font:400 4rem Lalezar,sans-serif;margin:10px}
 </style>
 </head>
 <body>
@@ -113,6 +117,8 @@ body.playing #bg{display:none}body.playing{background:#0d6fa8}
 </section>
 <section id="game" hidden>
   <div id="who"></div>
+  <button id="openmap">🗺️ خريطة كل الجزر</button>
+  <button id="midbtn">🏝️ الجزيرة الوسطى</button>
   <p id="owner"></p>
   <svg id="board" viewBox="-15 -15 430 320"></svg>
   <button id="buy" class="go" hidden></button>
@@ -124,6 +130,8 @@ body.playing #bg{display:none}body.playing{background:#0d6fa8}
   <div id="res"></div>
 </section>
 </main>
+<div id="map" class="full" hidden><svg id="mapsvg"></svg><p>اسحب للتحريك، وبأصبعين للتقريب</p><button id="closemap">رجوع</button></div>
+<div id="ch" class="full" hidden><h1 style="display:block">تحدي الجزيرة الوسطى</h1><p>وقّف المؤقت أقرب ما يكون لـ5 ثواني. الأول والثاني يشترون من الوسطى.</p><div id="clock">0.0</div><button id="tbtn" class="go"></button><button id="chend" hidden>أنهِ التحدي</button></div>
 <button id="mute" aria-label="الصوت">🔊</button>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -162,9 +170,10 @@ const COL = ["#d9622b","#c92f3f","#333a45","#2a62c9","#2f8f4e","#8a46b8","#c2367
 const LANDPRICE = 60, KEYS = [..."whisk"];
 const POS = [[100,50],[200,50],[300,50],[50,137],[150,137],[250,137],[350,137],[100,224],[200,224],[300,224]];
 const shuffle = a => a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
-function makeLands(){
+function makeLands(missing){
+  const types = KEYS.filter(k => k!==missing);
   const nums = shuffle([3,4,5,6,7,8,9,10,11]);
-  const l = nums.map((n,i) => ({t:KEYS[Math.random()*5|0], n, o:i<3}));
+  const l = nums.map((n,i) => ({t:types[Math.random()*4|0], n, o:i<3}));
   l.push({t:"x",n:0,o:false});
   return shuffle(l);
 }
@@ -185,7 +194,9 @@ function rattle(){
     o.connect(g).connect(master); o.start(t); o.stop(t+.05);
   }
 }
-let G, R, viewed, pick = null, seen = 0, rolling;
+let G, R, viewed, pick = null, seen = 0, rolling, t0 = 0, tick;
+const MIDPRICE = 80, MIDPOS = [[200,137],[150,50],[250,50],[100,137],[300,137],[150,224],[250,224]];
+LAND.g = ["منجم ذهب","🥇","#ffd23f",`<path d="M4 86L38 22l20 34 12-18 26 48z" fill="#a8761b"/><path d="M28 86V66a18 18 0 0136 0v20z" fill="#2b2730"/><circle cx="72" cy="74" r="11" fill="#fff3a6"/><circle cx="86" cy="82" r="8" fill="#ffe14d"/>`];
 function roll2(g){
   $("dice").classList.add("spin"); rattle(); clearInterval(rolling);
   let k = 0;
@@ -195,34 +206,53 @@ function roll2(g){
     $("dice").innerHTML = die(G.a)+die(G.b);
   }, 80);
 }
+function coins(){
+  if(!ac || muted) return;
+  [988,1319,1568,2093].forEach((f,i) => {
+    const t = ac.currentTime + i*.08, o = ac.createOscillator(), g = ac.createGain();
+    o.type = "triangle"; o.frequency.value = f;
+    g.gain.setValueAtTime(.25,t); g.gain.exponentialRampToValueAtTime(.001,t+.3);
+    o.connect(g).connect(master); o.start(t); o.stop(t+.32);
+  });
+}
+const color = id => COL[G.order.indexOf(id)];
+// رسم جزيرة: كل عنصر فيه الأرض وهل هي مقفلة
+function island(pos, tiles, last){
+  return pos.map(([x,y])=>`<polygon points="${hex(x,y,72)}" fill="#7fd6ee"/>`).join("") +
+    pos.map(([x,y])=>`<polygon points="${hex(x,y,66)}" fill="#f3d796"/>`).join("") +
+    tiles.map(([l,locked,owner],i) => { const [,,bg,art] = LAND[l.t], [x,y] = pos[i];
+      return `<g data-i="${i}" class="${last && !locked && l.n===last ? "hit" : ""}"><polygon points="${hex(x,y,55)}" fill="${bg}" stroke="${owner || "#0003"}" stroke-width="${owner ? 7 : 4}"/><g transform="translate(${x-28} ${y-46}) scale(.56)">${art}</g>${locked ? `<polygon points="${hex(x,y,55)}" fill="#14283acc"/><text x="${x}" y="${y-8}" font-size="28" text-anchor="middle">🔒</text>` : ""}<rect x="${x-18}" y="${y+12}" width="36" height="30" rx="7" fill="#fff"/><text x="${x}" y="${y+34}" font-size="21" font-weight="800" text-anchor="middle" fill="${l.n===6||l.n===8 ? "#c4161c" : "#073b4c"}">${l.n || "❄"}</text></g>`; }).join("");
+}
+const mine_ = (l) => [l, !l.o && l.t!=="x", null];
+const midTiles = g => g.mid.map(l => [l, !l.o, l.o ? color(l.o) : null]);
 function render(g, r){
   G = g; R = r;
-  if(!g.prices){ view("home"); return say("هذي غرفة قديمة، أنشئ غرفة جديدة"); }
-  if(!g.p[viewed]) viewed = uid;
+  if(!g.mid){ view("home"); return say("هذي غرفة قديمة، أنشئ غرفة جديدة"); }
+  if(viewed !== "mid" && !g.p[viewed]) viewed = uid;
   const fresh = g.count !== seen; seen = g.count;
   view("game");
-  $("who").replaceChildren(...g.order.map((id,i) => {
+  $("who").replaceChildren(...g.order.map(id => {
     const b = document.createElement("button"), x = g.p[id];
-    b.style.setProperty("--c", COL[i]);
+    b.style.setProperty("--c", color(id));
     b.className = (id===viewed ? "sel " : "") + (id===g.uid ? "turn" : "");
     b.textContent = x.name;
-    b.append(document.createElement("br"), `🏝️${x.lands.filter(l=>l.o).length}  💰${x.money}`);
+    const count = x.lands.filter(l=>l.o).length + g.mid.filter(l=>l.o===id).length;
+    b.append(document.createElement("br"), `🏝️${count}  💰${x.money}`);
     b.onclick = () => { viewed = id; pick = null; render(G,R); };
     return b;
   }));
-  const p = g.p[viewed], me = g.p[uid], mine = g.uid===uid, own = viewed===uid;
-  $("owner").textContent = (own ? "جزيرتك" : "جزيرة " + p.name) + `، الجولة ${g.round}` + (g.note ? "، " + g.note : "");
-  $("board").innerHTML =
-    POS.map(([x,y])=>`<polygon points="${hex(x,y,72)}" fill="#7fd6ee"/>`).join("") +
-    POS.map(([x,y])=>`<polygon points="${hex(x,y,66)}" fill="#f3d796"/>`).join("") +
-    p.lands.map((l,i) => { const [name,,bg,art] = LAND[l.t], [x,y] = POS[i];
-      return `<g data-i="${i}" class="${fresh && l.o && l.n===g.last ? "hit" : ""}"><polygon points="${hex(x,y,55)}" fill="${bg}" stroke="${pick===i && own ? "#fff" : "#0003"}" stroke-width="5"/><g transform="translate(${x-28} ${y-46}) scale(.56)">${art}</g>${l.o ? "" : `<polygon points="${hex(x,y,55)}" fill="#14283acc"/><text x="${x}" y="${y-8}" font-size="28" text-anchor="middle">🔒</text>`}<rect x="${x-18}" y="${y+12}" width="36" height="30" rx="7" fill="#fff"/><text x="${x}" y="${y+34}" font-size="21" font-weight="800" text-anchor="middle" fill="${l.n===6||l.n===8 ? "#c4161c" : "#073b4c"}">${l.n || "❄"}</text><title>${name}</title></g>`; }).join("");
+  const me = g.p[uid], mine = g.uid===uid, mid = viewed==="mid", own = viewed===uid;
+  const win = (g.win || []).includes(uid);
+  $("owner").textContent = (mid ? "الجزيرة الوسطى" + (win ? " (مفتوحة لك)" : " (للفائزين بالتحدي)") : own ? "جزيرتك" : "جزيرة " + g.p[viewed].name) + `، الجولة ${g.round}` + (g.note ? "، " + g.note : "");
+  const lands = mid ? g.mid : g.p[viewed].lands;
+  $("board").innerHTML = island(mid ? MIDPOS : POS, mid ? midTiles(g) : lands.map(mine_), fresh && g.last);
   $("board").querySelectorAll("g[data-i]").forEach(el => el.onclick = () => { pick = +el.dataset.i; render(G,R); });
-  const sel = own && pick!==null && !p.lands[pick].o ? p.lands[pick] : null;
-  $("buy").hidden = !sel;
-  if(sel){
-    $("buy").textContent = `اشترِ ${LAND[sel.t][0]} بـ ${LANDPRICE}`;
-    $("buy").disabled = !mine || me.money < LANDPRICE;
+  const l = pick===null ? null : lands[pick];
+  const can = l && !l.o && l.t!=="x" && (mid ? win : own), price = mid ? MIDPRICE : LANDPRICE;
+  $("buy").hidden = !can;
+  if(can){
+    $("buy").textContent = `اشترِ ${LAND[l.t][0]} بـ ${price}` + (mine ? "" : " (في دورك)");
+    $("buy").disabled = !mine || me.money < price;
   }
   $("res").replaceChildren(...KEYS.map(k => {
     const b = document.createElement("button");
@@ -234,15 +264,69 @@ function render(g, r){
   }));
   if(fresh && g.count) roll2(g); else if(!rolling) $("dice").innerHTML = die(g.a)+die(g.b);
   const cur = Object.values(r.seats||{}).find(x=>x.uid===g.uid);
-  $("roll").disabled = !mine;
+  $("roll").disabled = !mine || !!g.ch;
   $("roll").textContent = !mine ? "دور " + g.p[g.uid].name : g.rolled ? "أنهِ دورك" : "ارمِ النردين";
   $("skip").hidden = mine || r.meta.host!==uid || !!(cur && cur.online);
+  // التحدي
+  $("ch").hidden = !g.ch;
+  if(g.ch){
+    const subs = r.ch?.[g.ch] || {}, done = subs[uid], host = r.meta.host===uid;
+    if(!t0){ $("clock").textContent = done ? (done/1000).toFixed(2) : "0.0"; $("tbtn").textContent = done ? "ننتظر الباقين" : "ابدأ المؤقت"; $("tbtn").disabled = !!done; }
+    $("chend").hidden = !host || !Object.keys(subs).length;
+    const online = Object.values(r.seats).filter(x=>x.online && g.p[x.uid]);
+    if(host && online.every(x=>subs[x.uid])) setTimeout(endChallenge, 1500);
+  }
+  if(!$("map").hidden) drawMap();
   say("");
 }
+function endChallenge(){
+  if(!G.ch) return;
+  const subs = R.ch?.[G.ch] || {};
+  const win = Object.keys(subs).filter(id=>G.p[id]).sort((a,b)=>Math.abs(subs[a]-5000)-Math.abs(subs[b]-5000)).slice(0,2);
+  act2(g => { g.ch = 0; g.win = win; g.note = "فاز بالتحدي: " + win.map(id=>g.p[id].name).join(" و"); });
+}
+let vb;
+function drawMap(){
+  const n = G.order.length, rad = n > 4 ? 700 : 480;
+  const at = (x,y,title,body) => `<g transform="translate(${x-200} ${y-137})">${body}<text x="200" y="-35" font-size="34" font-weight="800" fill="#fff" text-anchor="middle" data-t="1">${title.replace(/[<&]/g,"")}</text></g>`;
+  $("mapsvg").innerHTML = at(0,0,"الجزيرة الوسطى",island(MIDPOS,midTiles(G))) + G.order.map((id,i) => {
+    const a = i/n*2*Math.PI;
+    return at(rad*Math.cos(a), rad*Math.sin(a), G.p[id].name, island(POS, G.p[id].lands.map(mine_)));
+  }).join("");
+}
+const setVB = () => $("mapsvg").setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.w}`);
+const pts = new Map();
+$("mapsvg").onpointerdown = e => { $("mapsvg").setPointerCapture(e.pointerId); pts.set(e.pointerId,[e.clientX,e.clientY]); };
+$("mapsvg").onpointerup = $("mapsvg").onpointercancel = e => pts.delete(e.pointerId);
+$("mapsvg").onpointermove = e => {
+  const old = pts.get(e.pointerId); if(!old) return;
+  const k = vb.w / Math.min($("mapsvg").clientWidth, $("mapsvg").clientHeight);
+  const other = [...pts].find(([id]) => id !== e.pointerId)?.[1];
+  if(other){
+    const d0 = Math.hypot(old[0]-other[0], old[1]-other[1]), d1 = Math.hypot(e.clientX-other[0], e.clientY-other[1]);
+    const w = Math.min(3200, Math.max(350, vb.w*d0/(d1||1)));
+    vb.x += (vb.w-w)/2; vb.y += (vb.w-w)/2; vb.w = w;
+  } else { vb.x -= (e.clientX-old[0])*k; vb.y -= (e.clientY-old[1])*k; }
+  pts.set(e.pointerId,[e.clientX,e.clientY]); setVB();
+};
+$("openmap").onclick = () => { const w = G.order.length > 4 ? 2000 : 1500; vb = {x:-w/2, y:-w/2, w}; drawMap(); setVB(); $("map").hidden = false; };
+$("closemap").onclick = () => { $("map").hidden = true; pts.clear(); };
+$("midbtn").onclick = () => { viewed = "mid"; pick = null; render(G,R); };
+$("tbtn").onclick = async () => {
+  if(!t0){
+    t0 = performance.now(); $("tbtn").textContent = "وقّف";
+    tick = setInterval(() => { const s = (performance.now()-t0)/1000; $("clock").textContent = s < 2 ? s.toFixed(1) : "؟"; }, 100);
+    return;
+  }
+  const ms = Math.round(performance.now()-t0); clearInterval(tick); t0 = 0; $("tbtn").disabled = true;
+  try{ await set(ref(db,`rooms/${code}/ch/${G.ch}/${uid}`), ms); }catch(e){ $("tbtn").textContent = "صار خطأ، تأكد من القواعد"; }
+};
+$("chend").onclick = endChallenge;
+
 function nextTurn(g){
   const i = (g.order.indexOf(g.uid)+1) % g.order.length;
   g.uid = g.order[i]; g.rolled = false;
-  if(i===0){ g.round++; g.prices = makePrices(); }
+  if(i===0){ g.round++; g.prices = makePrices(); if(g.round%3===0){ g.ch = g.round; g.win = null; } }
 }
 async function act2(change){
   const g = structuredClone(G); change(g);
@@ -252,13 +336,14 @@ const turn = () => act2(g => {
   if(g.rolled) return nextTurn(g);
   g.a = d6(); g.b = d6(); g.last = g.a+g.b; g.count++; g.rolled = true; g.note = "";
   Object.values(g.p).forEach(p => p.lands.forEach(l => { if(l.o && l.n===g.last) p.r[l.t]++; }));
+  g.mid.forEach(l => { if(l.o && l.n===g.last){ if(l.t==="g") g.p[l.o].money += 30; else g.p[l.o].r[l.t]++; } });
   if(g.last===2){ g.p[g.uid].money += 50; g.note = "واحد وواحد: بونص 50 💰"; }
 });
 async function startGame(){
   const list = Object.values(R.seats).filter(p=>p.online);
-  const p = {};
-  list.forEach(x => p[x.uid] = {name:x.name, money:100, lands:makeLands(), r:{w:0,h:0,i:0,s:0,k:0}});
-  await set(ref(db,`rooms/${code}/game`), {uid, order:list.map(x=>x.uid), a:1, b:1, last:0, count:0, round:1, rolled:false, note:"", prices:makePrices(), p});
+  const p = {}, lack = shuffle([...KEYS]);
+  list.forEach((x,i) => p[x.uid] = {name:x.name, money:100, lands:makeLands(lack[i%5]), r:{w:0,h:0,i:0,s:0,k:0}});
+  await set(ref(db,`rooms/${code}/game`), {uid, order:list.map(x=>x.uid), a:1, b:1, last:0, count:0, round:1, rolled:false, note:"", prices:makePrices(), p, ch:0, mid:["g",...KEYS].map((t,i)=>({t, n:[8,4,5,9,10,6,11][i], o:""}))});
   await update(ref(db,`rooms/${code}/meta`),{status:"playing"});
 }
 
@@ -373,8 +458,10 @@ act("start",startGame);
 $("roll").onclick = turn;
 $("skip").onclick = () => act2(nextTurn);
 $("buy").onclick = () => act2(g => {
-  const m = g.p[uid], l = m.lands[pick];
-  if(l && !l.o && m.money >= LANDPRICE){ l.o = true; m.money -= LANDPRICE; pick = null; }
+  const m = g.p[uid], mid = viewed==="mid", l = mid ? g.mid[pick] : m.lands[pick];
+  const price = mid ? MIDPRICE : LANDPRICE;
+  if(!l || l.o || l.t==="x" || m.money < price || (mid && !(g.win||[]).includes(uid))) return;
+  l.o = mid ? uid : true; m.money -= price; pick = null; coins();
 });
 $("copy").onclick = async () => { try{ await navigator.clipboard.writeText(code); say("انتسخ الكود ✅"); }catch(e){ say("ما قدرت أنسخ، الكود: " + code); } };
 act("leave",async()=>{
