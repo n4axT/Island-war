@@ -144,6 +144,7 @@ body.playing #openmap,body.playing #midbtn{width:48%;margin:2px .5%;padding:5px;
 #dock #dice{margin:0}#dock #dice svg{width:32px;height:32px}
 #dock button{margin:2px 0;padding:8px}#roll{font-size:1.2rem}
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 </head>
 <body>
 <svg id="bg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -857,7 +858,7 @@ $("trophies").onclick = () => {
 };
 $("settings").onclick = () => {
   const slider = (k,label) => `<p>${label}<br><input type="range" min="0" max="1" step="0.1" data-v="${k}" value="${vol[k]}"></p>`;
-  panel("الإعدادات", slider("all","🔊 الصوت العام") + slider("amb","🌊 الأمواج والعصافير") + `<p><b>الإصدار 4.2</b></p><p>مؤقت للدور، إعدادات للهوست، متطلبات قارب متغيرة، جولة استثنائية جديدة، خمس مهام بمكافآت، بطاقات جديدة وحد للشراء، ثلاث مستويات للبوتات، إنجازات، وأصوات جديدة.</p>`);
+  panel("الإعدادات", slider("all","🔊 الصوت العام") + slider("amb","🌊 الأمواج والعصافير") + `<p><b>الإصدار 4.3</b></p><p>مؤقت للدور، إعدادات للهوست، متطلبات قارب متغيرة، جولة استثنائية جديدة، خمس مهام بمكافآت، بطاقات جديدة وحد للشراء، ثلاث مستويات للبوتات، إنجازات، وأصوات جديدة.</p>`);
   $("pbody").querySelectorAll("input").forEach(i => i.oninput = () => {
     vol[i.dataset.v] = +i.value; muted = false; $("mute").textContent = "🔊";
     if(master){ master.gain.value = vol.all; amb.gain.value = vol.amb; }
@@ -876,6 +877,32 @@ $("settings").onclick = () => {
   $("hud").append(row);
   $("dock").prepend($("dice"));
 })();
+// حركات GSAP (اللعبة تشتغل حتى لو ما تحملت المكتبة)
+let fxCount = null, fxNote = "";
+function burst(icon,n){
+  for(let i=0;i<n;i++){
+    const e = document.createElement("div"); e.textContent = icon;
+    e.style.cssText = "position:fixed;left:50%;top:45%;font-size:30px;z-index:9;pointer-events:none";
+    document.body.append(e);
+    gsap.to(e,{x:(Math.random()-.5)*360, y:(Math.random()-.6)*420, rotation:Math.random()*720-360, opacity:0, duration:1.4, ease:"power3.out", onComplete:()=>e.remove()});
+  }
+}
+const preFx = render;
+render = function(g,r){
+  preFx(g,r);
+  if(!window.gsap || !g.p?.[uid]) return;
+  if(fxCount!==null && g.count!==fxCount){
+    gsap.from("#board",{scale:.94, duration:.8, delay:.8, ease:"elastic.out(1,.4)", transformOrigin:"center"});
+    if(g.last===2) burst("💰",24);
+  }
+  const note = g.note || "";
+  if(note!==fxNote){
+    if(note.includes("إعصار")){ gsap.fromTo("#game",{x:-14},{x:0, duration:.7, ease:"elastic.out(1,.15)", clearProps:"transform"}); burst("🌪️",10); }
+    if(note.includes("أنجز")) burst("⭐",16);
+  }
+  if(g.winner && !fxNote.startsWith("win")) burst("🎉",40);
+  fxCount = g.count; fxNote = g.winner ? "win" : note;
+};
 const turn = () => act2(g => {
   if(g.rolled) return nextTurn(g);
   g.a = d6(); g.b = d6(); g.last = g.a+g.b; g.count++; g.rolled = true; g.note = "";
