@@ -99,15 +99,19 @@ body.playing #mute{display:none}
 .info p,#cfg label{background:#052c38;border:2px solid #ffd23f88;border-radius:16px;padding:10px;margin:8px 0;box-shadow:0 5px 0 #0003}
 #cfg label{display:flex;justify-content:space-between;align-items:center}#cfg select{font:800 1rem Tajawal;border-radius:10px;padding:6px}
 #ch{overflow-y:auto}.count{font:400 7rem Lalezar;color:#ffd23f;animation:pop .9s}@keyframes pop{from{transform:scale(2.2);opacity:0}}
-/* هوية موحدة */
-body,body.playing,.full{background-color:#063847}
-body.playing,.full{background-image:radial-gradient(circle at 50% 0,#12809a,#063847 70%)}
-button,#tabs button{background:linear-gradient(180deg,#14809a,#0a5368);border:2px solid #ffd23f99;border-radius:16px;box-shadow:0 4px 0 #04232e}
-button.go,#banner.mine{background:linear-gradient(180deg,#ff8a63,#e2502f)}
-#tabs .sel,#res .hot{background:#d99a00}
-.box,.panel,#room,#hud,#dock,.info p,#cfg label,#players li{background:#052c38;border:2px solid #ffd23f88;border-radius:18px}
-input,select{border:2px solid #ffd23f;border-radius:12px}
-h1,h3{color:#ffe3a3}
+/* هوية الجزيرة: شاطئ وزجاج ورمل */
+body.playing{background:#7fd0ee}body.playing #bg{display:block}
+button,#tabs button,body.playing #who button{background:linear-gradient(160deg,#ffffff5c,#ffffff1f 45%,#ffffff33);border:1px solid #ffffff90;border-radius:999px;box-shadow:inset 0 1px 1px #fff9,0 6px 16px #00303c55;-webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%)}
+body.playing #who button{background:var(--c);border-radius:18px}
+button.go,#banner.mine{background:linear-gradient(160deg,#ff9a7de6,#ff6b4ad9)}
+#tabs button{border-radius:18px}#tabs .sel,#res .hot{background:#e8a400}
+.box,.panel,#room,#hud,.info p,#cfg label,#players li{background:#06526466;border:1px solid #ffffff80;border-radius:24px;box-shadow:inset 0 1px 1px #fff6,0 8px 22px #00303c44;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#dock{background:linear-gradient(#0b6e7fee,#073b4cf5);border:0;border-top:6px solid #ffdf9e;border-radius:26px;box-shadow:0 -4px 0 #e9c27a,0 10px 30px #0006}
+.full{background:linear-gradient(#3fa9dc,#ffe0b0 55%,#1497a8 55.3%,#0b6e7f)}
+.full .info p,.full p{text-shadow:0 2px 6px #05303c}
+input,select{border:2px solid #e9c27a;border-radius:14px;background:#ffefc9;color:#073b4c}
+h1{color:#ffe3a3;text-shadow:0 3px 10px #05303ccc}
+#owner{display:inline-block;background:#ffdf9e;color:#073b4c;font-weight:800;border-radius:999px;padding:4px 16px;border-bottom:4px solid #e9c27a}
 .ring{fill:none;stroke:#fff36b;stroke-width:6;transform-origin:center;transform-box:fill-box;animation:ring 1.2s .8s ease-out 2 both}
 @keyframes ring{from{opacity:1;transform:scale(.4)}to{opacity:0;transform:scale(1.35)}}
 .gain{font:400 30px Lalezar;fill:#fff;stroke:#063847;stroke-width:5;paint-order:stroke;animation:gain 2.2s .9s ease-out both}
@@ -828,7 +832,7 @@ $("trophies").onclick = () => {
 };
 $("settings").onclick = () => {
   const slider = (k,label) => `<p>${label}<br><input type="range" min="0" max="1" step="0.1" data-v="${k}" value="${vol[k]}"></p>`;
-  panel("الإعدادات", slider("all","🔊 الصوت العام") + slider("amb","🌊 الأمواج والعصافير") + `<p><b>الإصدار 4.0</b></p><p>مؤقت للدور، إعدادات للهوست، متطلبات قارب متغيرة، جولة استثنائية جديدة، خمس مهام بمكافآت، بطاقات جديدة وحد للشراء، ثلاث مستويات للبوتات، إنجازات، وأصوات جديدة.</p>`);
+  panel("الإعدادات", slider("all","🔊 الصوت العام") + slider("amb","🌊 الأمواج والعصافير") + `<p><b>الإصدار 4.1</b></p><p>مؤقت للدور، إعدادات للهوست، متطلبات قارب متغيرة، جولة استثنائية جديدة، خمس مهام بمكافآت، بطاقات جديدة وحد للشراء، ثلاث مستويات للبوتات، إنجازات، وأصوات جديدة.</p>`);
   $("pbody").querySelectorAll("input").forEach(i => i.oninput = () => {
     vol[i.dataset.v] = +i.value; muted = false; $("mute").textContent = "🔊";
     if(master){ master.gain.value = vol.all; amb.gain.value = vol.amb; }
