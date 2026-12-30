@@ -120,6 +120,18 @@ h1{color:#ffe3a3;text-shadow:0 3px 10px #05303ccc}
 .need{display:flex;align-items:center;gap:6px;margin:4px 0;font-weight:800}.need .bar{flex:1}.need small{min-width:64px;text-align:end}
 #ring{width:110px;height:110px;margin:6px auto;border-radius:50%;display:grid;place-items:center;font:400 1.8rem Lalezar;background:radial-gradient(#052c38 58%,transparent 60%),conic-gradient(#ffd23f var(--p),#ffffff26 0)}
 .meter{height:30px;border-radius:15px;background:linear-gradient(90deg,#c4161c,#ffd23f 40%,#1f9d4d 50%,#ffd23f 60%,#c4161c);position:relative}.meter i{position:absolute;top:-6px;width:8px;height:42px;background:#fff;border-radius:4px;margin-left:-4px}
+/* التصميم المعتمد من Figma */
+body.playing{background:linear-gradient(#3fa9dc,#ffe0b0 45%,#1497a8 45.2%,#0b6e7f) fixed}body.playing #bg{display:none}
+body.playing h1{display:block;font-size:1.9rem;margin:0 0 6px}#ch h1,#panel h1,#winner h1{font-size:2.4rem}
+#hud{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;margin:0}
+body.playing #who button{border-radius:18px;font-size:.8rem}
+#banner,#banner.mine{display:inline-block;background:#ffdf9e;color:#073b4c;border-radius:999px;padding:4px 22px;margin:8px 0}
+#owner{display:none}
+.palm{position:relative;display:block;height:0;z-index:1}.palm svg{position:absolute;left:-4px;top:-84px;width:62px;pointer-events:none}
+#mainboat{display:block;padding:10px 14px;border-radius:22px;background:#06526473;border:1px solid #ffffff90;font-weight:800;margin:8px 0}
+#mainboat .bar{margin-top:6px}
+#dock{background:#0b5e72;border-top:7px solid #ffdf9e}
+#roll{font:400 1.4rem Lalezar,sans-serif}
 </style>
 </head>
 <body>
@@ -178,6 +190,7 @@ h1{color:#ffe3a3;text-shadow:0 3px 10px #05303ccc}
   <button id="midbtn">🏝️ الجزيرة الوسطى</button>
   <p id="owner"></p>
   <svg id="board" viewBox="-15 -15 430 320"></svg>
+  <div class="palm"><svg viewBox="0 0 70 90"><path d="M38 86Q50 55 36 28" stroke="#8a5a32" stroke-width="7" fill="none" stroke-linecap="round"/><path fill="#2f9e62" d="M36 28Q14 14 2 36Q20 26 36 28ZM36 28Q54 8 70 30Q52 22 36 28ZM36 28Q28 0 8 6Q30 12 36 28ZM36 28Q44 0 64 6Q46 10 36 28Z"/></svg></div>
   <button id="buy" class="go" hidden></button>
   <div id="dice"></div>
   <button id="roll" class="go">ارمِ النرد</button>
@@ -299,7 +312,7 @@ function render(g, r){
     b.className = (id===viewed ? "sel " : "") + (id===g.uid ? "turn" : "");
     b.textContent = x.name;
     const count = x.lands.filter(l=>l.o).length + g.mid.filter(l=>l.o===id).length;
-    b.append(document.createElement("br"), `🏝️${count}  💰${x.money}  ⛵${Object.values(x.boat).filter(Boolean).length}`);
+    b.append(document.createElement("br"), `أراضي ${count} · 💰${x.money} · ⛵${Object.values(x.boat).filter(Boolean).length}`);
     b.onclick = () => { viewed = id; pick = null; render(G,R); };
     return b;
   }));
@@ -809,7 +822,8 @@ render = function(g,r){
   if(mine && lastTurn!==g.uid) sfx("turn");
   if(parts>lastParts) sfx("build");
   lastTurn = g.uid; lastParts = parts;
-  $("boatbar").style.width = parts*25 + "%";
+  $("boatbar").style.width = $("mainbar").style.width = parts*25 + "%";
+  $("boatpct").textContent = `⛵ قاربك ${parts*25}%`;
   if(g.note && log[0]!==g.note) log = [g.note, ...log].slice(0,15);
   const rec = load();
   if(me.lands.filter(l=>l.o).length>=8) rec.lands = true;
@@ -832,7 +846,7 @@ $("trophies").onclick = () => {
 };
 $("settings").onclick = () => {
   const slider = (k,label) => `<p>${label}<br><input type="range" min="0" max="1" step="0.1" data-v="${k}" value="${vol[k]}"></p>`;
-  panel("الإعدادات", slider("all","🔊 الصوت العام") + slider("amb","🌊 الأمواج والعصافير") + `<p><b>الإصدار 4.1</b></p><p>مؤقت للدور، إعدادات للهوست، متطلبات قارب متغيرة، جولة استثنائية جديدة، خمس مهام بمكافآت، بطاقات جديدة وحد للشراء، ثلاث مستويات للبوتات، إنجازات، وأصوات جديدة.</p>`);
+  panel("الإعدادات", slider("all","🔊 الصوت العام") + slider("amb","🌊 الأمواج والعصافير") + `<p><b>الإصدار 4.2</b></p><p>مؤقت للدور، إعدادات للهوست، متطلبات قارب متغيرة، جولة استثنائية جديدة، خمس مهام بمكافآت، بطاقات جديدة وحد للشراء، ثلاث مستويات للبوتات، إنجازات، وأصوات جديدة.</p>`);
   $("pbody").querySelectorAll("input").forEach(i => i.oninput = () => {
     vol[i.dataset.v] = +i.value; muted = false; $("mute").textContent = "🔊";
     if(master){ master.gain.value = vol.all; amb.gain.value = vol.amb; }
@@ -840,7 +854,10 @@ $("settings").onclick = () => {
   });
 };
 (function(){
-  $("hud").append($("openmap"), $("midbtn"));
+  $("game").prepend($("hud"));
+  const boat = document.createElement("div"); boat.id = "mainboat";
+  boat.innerHTML = '<span id="boatpct">⛵ قاربك 0%</span><div class="bar"><i id="mainbar"></i></div>';
+  $("game").append($("openmap"), $("midbtn"), boat);
   const row = document.createElement("div"); row.className = "row";
   [["📋 المهام", () => panel("المهام", TASKS.map(([id,n,prize])=>`<p>${G.p[uid].done?.[id] ? "✅" : "⬜"} ${n}: ${prize} 💰</p>`).join(""))],
    ["📜 السجل", () => panel("سجل الأحداث", log.map(t=>`<p>${esc(t)}</p>`).join("") || "<p>ما صار شيء للحين</p>")],
