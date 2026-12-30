@@ -132,6 +132,17 @@ body.playing #who button{border-radius:18px;font-size:.8rem}
 #mainboat .bar{margin-top:6px}
 #dock{background:#0b5e72;border-top:7px solid #ffdf9e}
 #roll{font:400 1.4rem Lalezar,sans-serif}
+/* ضغط شاشة اللعب */
+body.playing{padding:calc(4px + env(safe-area-inset-top)) 8px 180px}
+body.playing h1{font-size:1.4rem;margin:0}
+#hud #who{grid-template-columns:repeat(4,1fr);gap:4px}body.playing #who button{font-size:.68rem;line-height:1.3;padding:3px 1px;margin:0}
+body.playing #banner{margin:4px 0;padding:2px 18px;font-size:.9rem}
+#hud .row button{padding:3px;margin:0;font-size:.85rem}
+body.playing #board{width:94%;margin:4px auto 0}
+body.playing #openmap,body.playing #midbtn{width:48%;margin:2px .5%;padding:5px;font-size:.85rem}
+#mainboat{margin:3px 0;padding:3px 12px 6px;font-size:.85rem}#mainboat .bar{height:8px;margin-top:2px}
+#dock #dice{margin:0}#dock #dice svg{width:32px;height:32px}
+#dock button{margin:2px 0;padding:8px}#roll{font-size:1.2rem}
 </style>
 </head>
 <body>
@@ -226,7 +237,7 @@ const $ = id => document.getElementById(id);
 const say = t => $("msg").textContent = t;
 let db, uid, code, seat, stops = [];
 
-const view = id => { ["splash","menu","help","home","room","game"].forEach(v => $(v).hidden = v !== id); document.body.classList.toggle("playing", id === "game"); };
+const view = id => { if($(id).hidden) window.scrollTo(0,0); ["splash","menu","help","home","room","game"].forEach(v => $(v).hidden = v !== id); document.body.classList.toggle("playing", id === "game"); };
 const show = inRoom => view(inRoom ? "room" : "home");
 
 // الأراضي: الاسم والرمز ولون الخلفية والرسم
