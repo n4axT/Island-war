@@ -150,6 +150,9 @@ body.playing #openmap,body.playing #midbtn{width:48%;margin:2px .5%;padding:5px;
 .full{overflow-y:auto}.deal{display:flex;gap:10px;margin:10px}.deal>div{background:#fff;color:#073b4c;border-radius:18px;padding:14px;width:140px;font:800 1.3rem Tajawal;box-shadow:0 7px 0 #0004}
 .boom{transform-box:fill-box;transform-origin:center;animation:boom 1.6s ease-out forwards}@keyframes boom{0%{transform:scale(.1);opacity:1}100%{transform:scale(2.2);opacity:0}}
 table{border-collapse:collapse;margin:8px}td,th{padding:4px 8px;border-bottom:1px solid #fff5}
+#roundbar{display:flex;gap:6px;justify-content:center;align-items:center;margin:2px 0}
+#roundbar b{background:#063847aa;border-radius:999px;padding:2px 14px}body.playing #roundbar button{width:auto;margin:0;padding:3px 12px;font-size:.8rem}
+#bank{margin-top:6px}#bank .row{flex-wrap:wrap;justify-content:center}#bank .row button{width:30%}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 </head>
@@ -198,7 +201,7 @@ table{border-collapse:collapse;margin:8px}td,th{padding:4px 8px;border-bottom:1p
   <button id="copy">انسخ كود الغرفة</button>
   <button id="share" class="alt">أرسل رابط الدعوة</button>
   <ul id="players"></ul>
-  <div id="cfg"><label>⏱️ وقت الدور<select id="c_time"><option value="30">30 ث</option><option value="45" selected>45 ث</option><option value="60">60 ث</option><option value="90">90 ث</option><option value="-1">مفتوح</option></select></label><label>💰 فلوس البداية<select id="c_money"><option value="60">60</option><option value="100" selected>100</option><option value="200">200</option><option value="300">300</option></select></label><label>🏝️ سعر الأرض<select id="c_land"><option value="40">40</option><option value="60" selected>60</option><option value="90">90</option></select></label><label>⛵ صعوبة الفوز<select id="c_boat"><option value="0.6">سهل</option><option value="1" selected>متوسط</option><option value="1.5">صعب</option></select></label><label>⚡ الجولة الاستثنائية كل<select id="c_every"><option value="3">3 جولات</option><option value="5" selected>5 جولات</option><option value="8">8 جولات</option><option value="999">بدون</option></select></label><label>🥇 مكافأة الفائز<select id="c_reward"><option value="80">80</option><option value="150" selected>150</option><option value="250">250</option></select></label><label>🃏 حد البطاقات<select id="c_cards"><option value="3">3</option><option value="6" selected>6</option><option value="10">10</option></select></label><label>🤖 سرعة البوتات<select id="c_speed"><option value="2500">هادية</option><option value="1600" selected>عادية</option><option value="800">سريعة</option></select></label></div>
+  <div id="cfg"><label>⏱️ وقت الدور<select id="c_time"><option value="30">30 ث</option><option value="45" selected>45 ث</option><option value="60">60 ث</option><option value="90">90 ث</option><option value="-1">مفتوح</option></select></label><label>💰 فلوس البداية<select id="c_money"><option value="60">60</option><option value="100" selected>100</option><option value="200">200</option><option value="300">300</option></select></label><label>🏝️ سعر الأرض<select id="c_land"><option value="40">40</option><option value="60" selected>60</option><option value="90">90</option></select></label><label>⛵ صعوبة الفوز<select id="c_boat"><option value="0.6">سهل</option><option value="1" selected>متوسط</option><option value="1.5">صعب</option></select></label><label>⚡ الجولة الاستثنائية كل<select id="c_every"><option value="3">3 جولات</option><option value="5" selected>5 جولات</option><option value="8">8 جولات</option><option value="999">بدون</option></select></label><label>🥇 مكافأة الفائز<select id="c_reward"><option value="80">80</option><option value="150" selected>150</option><option value="250">250</option></select></label><label>🃏 مخزون البطاقات<select id="c_cards"><option value="5">5</option><option value="10" selected>10</option><option value="20">20</option><option value="40">40</option></select></label><label>🏦 سعر البنك<select id="c_price"><option value="90">منخفض (90)</option><option value="130" selected>متوسط (130)</option><option value="180">مرتفع (180)</option><option value="250">مرتفع جداً (250)</option></select></label><label>🏦 مخزون موارد البنك<select id="c_bank"><option value="5">5</option><option value="10" selected>10</option><option value="20">20</option></select></label><label>🤖 سرعة البوتات<select id="c_speed"><option value="2500">هادية</option><option value="1600" selected>عادية</option><option value="800">سريعة</option></select></label></div>
   <label id="botbox">المستوى <select id="diff" style="font:800 1.1rem Tajawal;padding:8px;border-radius:10px"><option value="0">سهل</option><option value="1" selected>متوسط</option><option value="2">صعب</option></select> البوتات 🤖 <select id="bots" style="font:800 1.1rem Tajawal;padding:8px;border-radius:10px"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
   <button id="start">ابدأ اللعبة</button>
   <button id="leave" class="alt">اخرج من الغرفة</button>
@@ -264,7 +267,7 @@ const LAND = {
 const d6 = () => 1 + (Math.random()*6|0);
 const COL = ["#d9622b","#c92f3f","#333a45","#2a62c9","#2f8f4e","#8a46b8","#c2367f","#8a6416"];
 let LANDPRICE = 60, KEYS = [..."whisk"];
-const POS = [[100,50],[200,50],[300,50],[50,137],[150,137],[250,137],[350,137],[100,224],[200,224],[300,224]];
+const POS = [[100,50],[200,50],[300,50],[50,137],[150,137],[250,137],[350,137],[100,224],[200,224],[300,224],[50,311],[150,311],[250,311],[350,311]];
 const shuffle = a => a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
 function makeLands(missing){
   const types = KEYS.filter(k => k!==missing);
@@ -291,7 +294,7 @@ function rattle(){
   }
 }
 let G, R, viewed, pick = null, seen = 0, rolling, t0 = 0, tick;
-const MIDPRICE = 80, MIDPOS = [[200,137],[150,50],[250,50],[100,137],[300,137],[150,224],[250,224]];
+const MIDPRICE = 200, MIDPOS = [[100,50],[200,50],[300,50],[400,50],[50,137],[150,137],[250,137],[350,137],[450,137],[100,224],[200,224],[300,224],[400,224]];
 LAND.g = ["منجم ذهب","🥇","#ffd23f",`<path d="M4 86L38 22l20 34 12-18 26 48z" fill="#a8761b"/><path d="M28 86V66a18 18 0 0136 0v20z" fill="#2b2730"/><circle cx="72" cy="74" r="11" fill="#fff3a6"/><circle cx="86" cy="82" r="8" fill="#ffe14d"/>`];
 function roll2(g){
   $("dice").classList.add("spin"); rattle(); clearInterval(rolling);
@@ -479,6 +482,16 @@ function startCh(kind){
   } else if(kind===3){
     let next = 1; area.className = "grid";
     shuffle([1,2,3,4,5,6,7,8,9]).forEach(n => { const b = mk(n, () => { if(n!==next) return; b.disabled = true; if(++next===10){ area.className = ""; submit(now()-t); } }, ""); });
+  } else if(kind===17){
+    let q = 0, bad = 0;
+    (function ask(){ if(q++===4) return submit(now()-t+3000*bad); const n = 5+(Math.random()*8|0); area.textContent = "كم دائرة؟ " + "● ".repeat(n);
+      shuffle([n,n+1,n-1]).forEach(v => mk(v, () => { if(v!==n) bad++; ask(); }, "")); })();
+  } else if(kind===18){
+    let q = 0, bad = 0;
+    (function ask(){ if(q++===7) return submit(now()-t+2000*bad); const right = Math.random()<.5; area.textContent = "اضغط عكس السهم " + (right ? "➡" : "⬅");
+      mk("يمين", () => { if(right) bad++; ask(); }, ""); mk("يسار", () => { if(!right) bad++; ask(); }, ""); })();
+  } else if(kind===19){
+    let n = 0; mk("اضغط (10 بالضبط)", () => n++); mk("خلصت", () => submit(Math.abs(n-10)*10000+now()-t), "go");
   } else if(kind===14){
     let n = 0; area.style.minHeight = "300px"; area.style.position = "relative";
     (function spot(){ area.textContent = ""; if(n++===8){ area.style.minHeight = ""; return submit(now()-t); }
@@ -655,9 +668,9 @@ function applyCfg(g){
 }
 let vb;
 function drawMap(){
-  const n = G.order.length, rad = n > 4 ? 700 : 480;
+  const n = G.order.length, rad = n > 4 ? 760 : 560;
   const at = (x,y,title,body) => `<g transform="translate(${x-200} ${y-137})">${body}<text x="200" y="-35" font-size="34" font-weight="800" fill="#fff" text-anchor="middle" data-t="1">${title.replace(/[<&]/g,"")}</text></g>`;
-  $("mapsvg").innerHTML = at(0,0,"الجزيرة الوسطى",island(MIDPOS,midTiles(G))) + G.order.map((id,i) => {
+  $("mapsvg").innerHTML = at(-50,0,"الجزيرة الوسطى",island(MIDPOS,midTiles(G))) + G.order.map((id,i) => {
     const a = i/n*2*Math.PI;
     return at(rad*Math.cos(a), rad*Math.sin(a), G.p[id].name, island(POS, G.p[id].lands.map(mine_)));
   }).join("");
@@ -694,7 +707,7 @@ function nextTurn(g){
   }));
   const i = (g.order.indexOf(g.uid)+1) % g.order.length;
   g.uid = g.order[i]; g.rolled = false; g.offer = null; g.bought = false; g.boost = false;
-  if(i===0){ g.round++; g.prices = makePrices(); if((g.round-1)%(g.cfg?.every||5)===0){ g.ch = (g.mseq||0)*100000 + g.round*10; g.kinds = shuffle([...CH.keys()]).slice(0,2); g.kind = g.kinds[0]; g.pts = null; g.win = null; } }
+  if(i===0){ g.round++; g.prices = makePrices(); if((g.round-1)%(g.cfg?.every||5)===0){ g.ch = (g.mseq||0)*100000 + g.round*10; let deck = g.deck || []; if(deck.length<2) deck = [...deck, ...shuffle([...CH.keys()].filter(k=>!deck.includes(k)))]; g.kinds = deck.slice(0,2); g.deck = deck.slice(2); g.kind = g.kinds[0]; g.pts = null; g.win = null; } }
 }
 async function act2(change){
   const g = structuredClone(G); change(g);
@@ -708,6 +721,7 @@ function produce(p,l,round){
   if(v===3){ const others = KEYS.filter(k=>k!==l.t); p.r[others[Math.random()*others.length|0]]++; }
 }
 const CARD = {
+  rain:["🌧️ مطر","كل أراضيك تنتج مرة الحين",false], thief:["🥷 لص","يسرق بطاقة من خصم",true], crane:["🏗️ رافعة","تطوير أرض مجاناً",false],
   nuke:["☢️ النووي","يدمر أرض عشوائية عند خصم وترجع للبيع",true], cannon:["💣 المدفع","يكسر قطعة من قارب خصم",true],
   storm:["🌪️ إعصار","ينزل مستوى أرض عند خصم",true], pirate:["🏴‍☠️ قرصنة","يسرق موردين أو 30 فلوس",true],
   shield:["🛡️ درع","يصد هجوم واحد تلقائياً",false], double:["✨ إنتاج مضاعف","إنتاجك مضاعف الجولة الجاية",false],
@@ -717,6 +731,9 @@ const CARD = {
 const CARDPRICE = 40; let CARDLIMIT = 6;
 let target = "";
 const ART = {
+  rain:'<path d="M28 44a16 16 0 014-32 20 20 0 0136 6 13 13 0 014 26z" fill="#7aa7c7"/><path d="M34 56l-8 22M52 56l-8 22M70 56l-8 22" stroke="#2a8fd8" stroke-width="7" stroke-linecap="round"/>',
+  thief:'<circle cx="50" cy="46" r="28" fill="#333a45"/><rect x="24" y="34" width="52" height="18" rx="9" fill="#fff"/><circle cx="40" cy="43" r="5"/><circle cx="60" cy="43" r="5"/>',
+  crane:'<path d="M28 88V14h56M28 14l20 18" stroke="#e8a400" stroke-width="8" fill="none"/><path d="M74 14v30" stroke="#333" stroke-width="3"/><rect x="62" y="44" width="24" height="20" fill="#8a5a32"/>',
   nuke:'<path d="M50 62q-30 0-28-16 2-12 16-12 0-14 14-14t14 14q14 0 14 12 0 16-30 16z" fill="#ff8a3d"/><path d="M42 60h16l6 26H36z" fill="#ffd23f"/>',
   cannon:'<path d="M22 58l44-30 10 15-42 30z" fill="#333a45"/><circle cx="34" cy="72" r="15" fill="#8a5a32"/><circle cx="80" cy="24" r="9" fill="#222"/>',
   storm:'<path d="M20 24h60M28 38h48M36 52h34M44 66h22M50 80h10" stroke="#5b7fa6" stroke-width="9" stroke-linecap="round"/>',
@@ -735,11 +752,11 @@ function drawCards(g){
   const me = g.p[uid], mine = g.uid===uid && !g.winner, box = $("cards");
   box.textContent = "";
   const buy = document.createElement("button");
-  buy.textContent = `اشترِ بطاقة بـ ${CARDPRICE} (${me.bc||0}/${CARDLIMIT})`;
-  buy.disabled = !mine || !!g.bought || me.money<CARDPRICE || (me.bc||0)>=CARDLIMIT;
+  buy.textContent = `اشترِ بطاقة بـ ${CARDPRICE} (باقي للكل ${g.stock??10})`;
+  buy.disabled = !mine || !!g.bought || me.money<CARDPRICE || (g.stock??10)<=0;
   buy.onclick = () => act2(x => {
     const m = x.p[uid], keys = Object.keys(CARD), k = keys[Math.random()*keys.length|0];
-    m.money -= CARDPRICE; m.bc = (m.bc||0)+1; m.c = {...m.c, [k]:(m.c?.[k]||0)+1}; x.bought = true; sfx("card");
+    m.money -= CARDPRICE; x.stock = (x.stock??10)-1; m.c = {...m.c, [k]:(m.c?.[k]||0)+1}; x.bought = true; sfx("card");
   });
   const hand = document.createElement("div"); hand.id = "hand";
   const held = Object.keys(CARD).filter(k=>me.c?.[k]);
@@ -768,6 +785,7 @@ function useCard(k){
     if(!foe) return say("ما فيه خصم");
     if(foe.hit===g.round) return say("هذا اللاعب انهاجم هالجولة، جرب غيره");
     const owned = foe.lands.filter(l=>l.o), built = Object.keys(foe.boat).filter(q=>foe.boat[q]);
+    if(k==="thief" && !Object.values(foe.c||{}).some(v=>v>0)) return say("ما عنده بطاقات");
     if(k==="nuke" && !owned.length) return say("ما عنده أرض");
     if(k==="cannon" && !built.length) return say("ما عنده قطع قارب");
     const land = foe.lands.filter(l=>l.o && (l.v||1)>1).sort((a,b)=>(b.v||1)-(a.v||1))[0];
@@ -775,6 +793,7 @@ function useCard(k){
     foe.hit = g.round;
     if(foe.c?.shield){ foe.c.shield--; g.note = `درع ${foe.name} صد ${name}`; }
     else if(k==="nuke"){ const l = owned[Math.random()*owned.length|0]; l.o = false; l.v = 1; l.dmg = false; g.boom = {id:target, i:foe.lands.indexOf(l), t:Date.now()}; g.note = `${name} دمر أرض ${foe.name}`; }
+    else if(k==="thief"){ const has_ = Object.keys(foe.c).filter(x=>foe.c[x]>0), c = has_[Math.random()*has_.length|0]; foe.c[c]--; me.c[c] = (me.c[c]||0)+1; g.note = `${me.name} سرق بطاقة من ${foe.name}`; }
     else if(k==="cannon"){ foe.boat[built[Math.random()*built.length|0]] = false; foe.ready = 0; g.note = `${name} كسر قطعة من قارب ${foe.name}`; }
     else if(k==="storm"){ land.v--; land.dmg = true; g.note = `${name} ضرب ${foe.name}`; }
     else {
@@ -783,7 +802,9 @@ function useCard(k){
       else { const n = Math.min(30,foe.money); foe.money-=n; me.money+=n; }
       g.note = `${me.name} سرق من ${foe.name}`;
     }
-  } else if(k==="gold"){ me.money += 60; g.note = `${me.name} لقى كنز`; }
+  } else if(k==="rain"){ me.lands.forEach(l => { if(l.o && l.t!=="x") produce(me,l,g.round); }); g.note = `${me.name} نزل عليه المطر`; }
+  else if(k==="crane"){ const l = me.lands.find(l=>l.o && l.t!=="x" && (l.v||1)<3); if(!l) return say("ما عندك أرض تتطور"); l.v = (l.v||1)+1; g.note = `${me.name} طوّر أرضه مجاناً`; }
+  else if(k==="gold"){ me.money += 60; g.note = `${me.name} لقى كنز`; }
   else if(k==="gift"){ for(let i=0;i<3;i++) me.r[KEYS[Math.random()*5|0]]++; g.note = `${me.name} وصلته شحنة`; }
   else if(k==="tax"){ g.order.filter(id=>id!==uid).forEach(id => { const f = g.p[id]; if(f.c?.shield) f.c.shield--; else { const n = Math.min(20,f.money); f.money -= n; me.money += n; } }); g.note = `${me.name} أخذ الضريبة`; }
   else if(k==="fix"){
@@ -909,7 +930,7 @@ $("trophies").onclick = () => {
 };
 $("settings").onclick = () => {
   const slider = (k,label) => `<p>${label}<br><input type="range" min="0" max="1" step="0.1" data-v="${k}" value="${vol[k]}"></p>`;
-  panel("الإعدادات", slider("all","🔊 الصوت العام") + slider("amb","🌊 الأمواج والعصافير") + `<p><b>الإصدار 5.0</b></p><p>مؤقت للدور، إعدادات للهوست، متطلبات قارب متغيرة، جولة استثنائية جديدة، خمس مهام بمكافآت، بطاقات جديدة وحد للشراء، ثلاث مستويات للبوتات، إنجازات، وأصوات جديدة.</p>`);
+  panel("الإعدادات", slider("all","🔊 الصوت العام") + slider("amb","🌊 الأمواج والعصافير") + `<p><b>الإصدار 6.2</b></p><p>مؤقت للدور، إعدادات للهوست، متطلبات قارب متغيرة، جولة استثنائية جديدة، خمس مهام بمكافآت، بطاقات جديدة وحد للشراء، ثلاث مستويات للبوتات، إنجازات، وأصوات جديدة.</p>`);
   $("pbody").querySelectorAll("input").forEach(i => i.oninput = () => {
     vol[i.dataset.v] = +i.value; muted = false; $("mute").textContent = "🔊";
     if(master){ master.gain.value = vol.all; amb.gain.value = vol.amb; }
@@ -957,6 +978,9 @@ render = function(g,r){
 CH.push(["صيد الدوائر","اضغط 8 دوائر بأسرع وقت"],["الأكبر","اختر أكبر رقم 6 مرات"],["ذاكرة الألوان","احفظ الترتيب وعيده"]);
 FMT.push(v=>`${(v/1000).toFixed(1)} ث`, v=>`${(v/1000).toFixed(1)} ث`, v=>`${Math.floor(v/10000)} أخطاء`);
 RANGE.push([3500,8000],[4000,9000],[2000,15000]);
+CH.push(["عدّ الدوائر","كم دائرة قدامك؟"],["العكس","اضغط عكس اتجاه السهم"],["عشر بالضبط","اضغط 10 مرات بدون عداد ثم خلصت"]);
+FMT.push(v=>`${(v/1000).toFixed(1)} ث`, v=>`${(v/1000).toFixed(1)} ث`, v=>`فرق ${Math.floor(v/10000)} ضغطة`);
+RANGE.push([5000,11000],[4000,9000],[2000,14000]);
 let matchNo = 0, lastBoom = Date.now(), restarting = false;
 const PIC = {"🪵":'<path d="M3 8h15v10H3z" fill="#8a5a32"/><circle cx="18" cy="13" r="5" fill="#e0b074"/>',"🌾":'<path d="M12 22V4" stroke="#c98d12" stroke-width="3"/><path d="M5 5l7 6 7-6M5 11l7 6 7-6" stroke="#ffd23f" stroke-width="3" fill="none"/>',"⛓️":'<path d="M2 18L7 7h10l5 11z" fill="#cfd8e3" stroke="#56636f" stroke-width="2"/>',"🐑":'<ellipse cx="10" cy="12" rx="9" ry="7" fill="#fff" stroke="#999"/><circle cx="19" cy="9" r="4" fill="#333"/><path d="M6 18v4M14 18v4" stroke="#333" stroke-width="2"/>',"👷":'<circle cx="12" cy="10" r="5" fill="#f1c9a0"/><path d="M5 9a7 7 0 0114 0z" fill="#ffc400"/><path d="M4 23q1-8 8-8t8 8z" fill="#2563a8"/>',"💰":'<circle cx="12" cy="12" r="10" fill="#ffd23f" stroke="#b8860b" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="none" stroke="#b8860b" stroke-width="2"/>',"⛵":'<path d="M2 16h20l-4 6H6z" fill="#8a5a32"/><path d="M12 2l8 12h-8z" fill="#fff"/><path d="M11 4L5 14h6z" fill="#ff6b4a"/>'};
 const RX = new RegExp(`(${Object.keys(PIC).join("|")})`,"u");
@@ -1005,11 +1029,40 @@ render = function(g,r){
   }
 };
 $("menu2").onclick = () => location.href = location.pathname;
+let BANKPRICE = 130;
+let follow = false, followed = "";
+try{ follow = localStorage.getItem("ie-follow")==="1"; }catch(e){}
+(function(){
+  const bar = document.createElement("div"), num = document.createElement("b"), cam = document.createElement("button"), bank = document.createElement("div");
+  bar.id = "roundbar"; num.id = "roundnum"; cam.id = "cam"; bank.id = "bank";
+  const label = () => cam.textContent = follow ? "🎥 تتبّع الدور: شغال" : "🎥 تتبّع الدور: مطفي";
+  cam.onclick = () => { follow = !follow; followed = ""; label(); try{ localStorage.setItem("ie-follow", follow ? "1" : "0"); }catch(e){} if(G) render(G,R); };
+  label(); bar.append(num, cam); $("banner").after(bar);
+  $("res").after(bank);
+})();
+const preBank = render;
+render = function(g,r){
+  if(follow && g.p?.[g.uid] && followed!==g.uid+g.round){ followed = g.uid+g.round; viewed = g.uid; pick = null; }
+  preBank(g,r);
+  if(!g.p?.[uid]) return;
+  $("roundnum").textContent = "الجولة " + g.round;
+  const shown = viewed==="mid" ? null : g.p[viewed]?.lands.length;
+  $("board").setAttribute("viewBox", viewed==="mid" ? "-15 -15 530 320" : `-15 -15 430 ${shown>10 ? 406 : 320}`);
+  BANKPRICE = g.bankPrice||130;
+  const me = g.p[uid], box = $("bank"), row = document.createElement("div"), title = document.createElement("p");
+  const stock = g.bank??10;
+  title.textContent = `🏦 البنك: اشترِ حبة مورد بـ ${BANKPRICE} (باقي ${stock})`; row.className = "row";
+  KEYS.forEach(k => { const b = document.createElement("button"); b.textContent = `${LAND[k][1]} ${{w:"خشب",h:"قمح",i:"حديد",s:"غنم",k:"عامل"}[k]}`;
+    b.disabled = g.uid!==uid || !!g.winner || stock<=0 || me.money<BANKPRICE;
+    b.onclick = () => act2(x => { const m = x.p[uid]; if((x.bank??10)<=0 || m.money<BANKPRICE) return; m.money -= BANKPRICE; x.bank = (x.bank??10)-1; m.r[k]++; x.note = `${m.name} اشترى ${LAND[k][0]==="غابة"?"خشب":LAND[k][0]==="مزرعة"?"قمح":LAND[k][0]==="منجم"?"حديد":LAND[k][0]==="ماشية"?"غنم":"عامل"} من البنك`; coins(); });
+    row.append(b); });
+  box.replaceChildren(title, row);
+};
 const turn = () => act2(g => {
   if(g.rolled) return nextTurn(g);
   g.a = d6(); g.b = d6(); g.last = g.a+g.b; g.count++; g.rolled = true; g.note = "";
   Object.values(g.p).forEach(p => p.lands.forEach(l => { if(l.o && l.n===g.last) produce(p,l,g.round); }));
-  g.mid.forEach(l => { if(l.o && l.n===g.last){ produce(g.p[l.o],l,g.round); } });
+  g.mid.forEach(l => { if(l.o && l.n===g.last){ produce(g.p[l.o],l,g.round); produce(g.p[l.o],l,g.round); } });
   if(g.last===2){ g.p[g.uid].money += 50; g.note = "واحد وواحد: بونص 50 💰"; }
 });
 async function startGame(){
@@ -1018,7 +1071,7 @@ async function startGame(){
   for(let i=1;i<=room;i++) list.push({uid:"bot"+i, name:"🤖 بوت "+i});
   const p = {}, lack = shuffle([...KEYS]);
   list.forEach((x,i) => p[x.uid] = {name:x.name, money:+$("c_money").value||100, boat:{hull:false,sail:false,engine:false,crew:false}, ready:0, lands:makeLands(lack[i%5]), r:{w:0,h:0,i:0,s:0,k:0}});
-  await set(ref(db,`rooms/${code}/game`), {uid, order:list.map(x=>x.uid), a:1, b:1, last:0, count:0, round:1, rolled:false, note:"", mseq:matchNo, prices:makePrices(), p, diff:+$("diff").value||0, cfg:readCfg(), parts:makeParts(+$("c_boat").value||1), ch:0, mid:["g",...KEYS].map((t,i)=>({t, n:[8,4,5,9,10,6,11][i], o:""}))});
+  await set(ref(db,`rooms/${code}/game`), {uid, order:list.map(x=>x.uid), a:1, b:1, last:0, count:0, round:1, rolled:false, note:"", mseq:matchNo, prices:makePrices(), p, diff:+$("diff").value||0, cfg:readCfg(), parts:makeParts(+$("c_boat").value||1), ch:0, mid:[..."whiskgskgwhik"].map((t,i)=>({t, n:[4,5,9,10,11,3,8,6,12,5,9,10,4][i], o:""})), stock:+$("c_cards").value||10, bank:+$("c_bank").value||10, bankPrice:+$("c_price").value||130});
   await update(ref(db,`rooms/${code}/meta`),{status:"playing"});
 }
 
