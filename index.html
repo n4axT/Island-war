@@ -143,6 +143,13 @@ body.playing #openmap,body.playing #midbtn{width:48%;margin:2px .5%;padding:5px;
 #mainboat{margin:3px 0;padding:3px 12px 6px;font-size:.85rem}#mainboat .bar{height:8px;margin-top:2px}
 #dock #dice{margin:0}#dock #dice svg{width:32px;height:32px}
 #dock button{margin:2px 0;padding:8px}#roll{font-size:1.2rem}
+.ic{width:1.25em;height:1.25em;vertical-align:-.25em}
+#hand{display:flex;justify-content:center;padding:10px 24px;min-height:40px;direction:ltr}
+#sheet .mini{width:66px;flex:none;margin:0 -9px;padding:0;background:none;border:0;box-shadow:none;border-radius:10px;overflow:visible}
+.mini svg,.bigcard svg{display:block;width:100%}.bigcard{width:230px;filter:drop-shadow(0 14px 0 #0005);animation:pop .4s}
+.full{overflow-y:auto}.deal{display:flex;gap:10px;margin:10px}.deal>div{background:#fff;color:#073b4c;border-radius:18px;padding:14px;width:140px;font:800 1.3rem Tajawal;box-shadow:0 7px 0 #0004}
+.boom{transform-box:fill-box;transform-origin:center;animation:boom 1.6s ease-out forwards}@keyframes boom{0%{transform:scale(.1);opacity:1}100%{transform:scale(2.2);opacity:0}}
+table{border-collapse:collapse;margin:8px}td,th{padding:4px 8px;border-bottom:1px solid #fff5}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 </head>
@@ -219,7 +226,9 @@ body.playing #openmap,body.playing #midbtn{width:48%;margin:2px .5%;padding:5px;
 <div id="map" class="full" hidden><svg id="mapsvg"></svg><p>اسحب للتحريك، وبأصبعين للتقريب</p><button id="closemap">رجوع</button></div>
 <div id="ch" class="full" hidden><h1 style="display:block" id="chname"></h1><p id="chdesc"></p><div id="area"></div><button id="chend" hidden>أنهِ التحدي</button></div>
 <div id="panel" class="full" hidden><h1 style="display:block" id="ptitle"></h1><div class="info" id="pbody"></div><button id="pclose">رجوع</button></div>
-<div id="winner" class="full" hidden><h1 style="display:block" id="wname"></h1><div class="sail"><svg style="width:100%" viewBox="0 0 200 150"><g data-p="hull"><path d="M15 100h170l-28 38H43z" fill="#8a5a32"/><path d="M15 100h170l-7 10H22z" fill="#c98d52"/></g><g data-p="sail"><path d="M96 10v90" stroke="#5b3a1f" stroke-width="7"/><path d="M102 14q70 35 62 76h-62z" fill="#fff"/><path d="M90 24L40 90h50z" fill="#ff6b4a"/></g><g data-p="engine"><circle cx="34" cy="122" r="16" fill="#6d6a75" stroke="#cfd8e3" stroke-width="5" stroke-dasharray="7 5"/></g><g data-p="crew"><circle cx="138" cy="82" r="9" fill="#f1c9a0"/><path d="M127 80a11 11 0 0122 0z" fill="#ffc400"/><path d="M126 100q1-12 12-12t12 12z" fill="#2563a8"/></g></svg></div><p>هرب من الجزيرة أول واحد 🏆</p></div>
+<div id="offer" class="full" hidden></div>
+<div id="cardview" class="full" hidden></div>
+<div id="winner" class="full" hidden><h1 style="display:block" id="wname"></h1><div class="sail"><svg style="width:100%" viewBox="0 0 200 150"><g data-p="hull"><path d="M15 100h170l-28 38H43z" fill="#8a5a32"/><path d="M15 100h170l-7 10H22z" fill="#c98d52"/></g><g data-p="sail"><path d="M96 10v90" stroke="#5b3a1f" stroke-width="7"/><path d="M102 14q70 35 62 76h-62z" fill="#fff"/><path d="M90 24L40 90h50z" fill="#ff6b4a"/></g><g data-p="engine"><circle cx="34" cy="122" r="16" fill="#6d6a75" stroke="#cfd8e3" stroke-width="5" stroke-dasharray="7 5"/></g><g data-p="crew"><circle cx="138" cy="82" r="9" fill="#f1c9a0"/><path d="M127 80a11 11 0 0122 0z" fill="#ffc400"/><path d="M126 100q1-12 12-12t12 12z" fill="#2563a8"/></g></svg></div><p>هرب من الجزيرة أول واحد 🏆</p><div id="stats"></div><button id="again" class="go"></button><button id="menu2">القائمة الرئيسية</button></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -305,10 +314,10 @@ function coins(){
 const color = id => COL[G.order.indexOf(id)];
 // رسم جزيرة: كل عنصر فيه الأرض وهل هي مقفلة
 function island(pos, tiles, last){
-  return pos.map(([x,y])=>`<polygon points="${hex(x,y,72)}" fill="#7fd6ee"/>`).join("") +
+  return pos.map(([x,y])=>`<polygon points="${hex(x,y+8,72)}" fill="#7fd6ee"/><polygon points="${hex(x,y+14,66)}" fill="#b98f52"/>`).join("") +
     pos.map(([x,y])=>`<polygon points="${hex(x,y,66)}" fill="#f3d796"/>`).join("") +
     tiles.map(([l,locked,owner],i) => { const [,,bg,art] = LAND[l.t], [x,y] = pos[i];
-      return `<g data-i="${i}" class="${last && !locked && l.n===last ? "hit" : ""}"><polygon points="${hex(x,y,55)}" fill="${bg}" stroke="${owner || "#0003"}" stroke-width="${owner ? 7 : 4}"/><g transform="translate(${x-28} ${y-46}) scale(.56)">${art}</g>${locked ? `<polygon points="${hex(x,y,55)}" fill="#14283acc"/><text x="${x}" y="${y-8}" font-size="28" text-anchor="middle">🔒</text>` : ""}<rect x="${x-18}" y="${y+12}" width="36" height="30" rx="7" fill="#fff"/><text x="${x}" y="${y+34}" font-size="21" font-weight="800" text-anchor="middle" fill="${l.n===6||l.n===8 ? "#c4161c" : "#073b4c"}">${l.n || "❄"}</text>${l.v ? `<text x="${x}" y="${y-36}" font-size="17" text-anchor="middle">${"⭐".repeat(l.v)}</text>` : ""}${last && !locked && l.n===last ? `<circle class="ring" cx="${x}" cy="${y}" r="50"/><text class="gain" x="${x}" y="${y}" text-anchor="middle">+${l.t==="g" ? 30*(l.v||1) : l.v||1} ${LAND[l.t][1]}</text>` : ""}</g>`; }).join("");
+      return `<g data-i="${i}" class="${last && !locked && l.n===last ? "hit" : ""}"><polygon points="${hex(x,y+9,55)}" fill="#0007"/><polygon points="${hex(x,y,55)}" fill="${bg}" stroke="${owner || "#0003"}" stroke-width="${owner ? 7 : 4}"/><g transform="translate(${x-28} ${y-46}) scale(.56)">${art}</g>${locked ? `<polygon points="${hex(x,y,55)}" fill="#14283acc"/><text x="${x}" y="${y-8}" font-size="28" text-anchor="middle"></text><path d="M${x-9} ${y-20}v-7a9 9 0 0118 0v7" stroke="#ffd23f" stroke-width="5" fill="none"/><rect x="${x-14}" y="${y-21}" width="28" height="21" rx="4" fill="#ffd23f"/>` : ""}<rect x="${x-18}" y="${y+12}" width="36" height="30" rx="7" fill="#fff"/><text x="${x}" y="${y+34}" font-size="21" font-weight="800" text-anchor="middle" fill="${l.n===6||l.n===8 ? "#c4161c" : "#073b4c"}">${l.n || "❄"}</text>${l.v ? `<text x="${x}" y="${y-36}" font-size="17" text-anchor="middle">${"⭐".repeat(l.v)}</text>` : ""}${last && !locked && l.n===last ? `<circle class="ring" cx="${x}" cy="${y}" r="50"/><text class="gain" x="${x}" y="${y}" text-anchor="middle">+${l.t==="g" ? 30*(l.v||1) : l.v||1} ${LAND[l.t][1]}</text>` : ""}</g>`; }).join("");
 }
 const mine_ = (l) => [l, !l.o && l.t!=="x", null];
 const midTiles = g => g.mid.map(l => [l, !l.o, l.o ? color(l.o) : null]);
@@ -470,6 +479,19 @@ function startCh(kind){
   } else if(kind===3){
     let next = 1; area.className = "grid";
     shuffle([1,2,3,4,5,6,7,8,9]).forEach(n => { const b = mk(n, () => { if(n!==next) return; b.disabled = true; if(++next===10){ area.className = ""; submit(now()-t); } }, ""); });
+  } else if(kind===14){
+    let n = 0; area.style.minHeight = "300px"; area.style.position = "relative";
+    (function spot(){ area.textContent = ""; if(n++===8){ area.style.minHeight = ""; return submit(now()-t); }
+      const b = mk("●", spot, ""); b.style.cssText = `position:absolute;width:64px;height:64px;left:${Math.random()*75}%;top:${Math.random()*230}px`; })();
+  } else if(kind===15){
+    let q = 0, bad = 0;
+    (function ask(){ if(q++===6) return submit(now()-t+2000*bad); area.textContent = "اختر الأكبر";
+      const nums = shuffle(Array.from({length:40},(_,i)=>i+10)).slice(0,3);
+      nums.forEach(v => mk(v, () => { if(v!==Math.max(...nums)) bad++; ask(); }, "")); })();
+  } else if(kind===16){
+    const C = ["🔴","🟢","🔵","🟡"], seq = Array.from({length:5},()=>Math.random()*4|0); let i = 0, bad = 0;
+    area.textContent = seq.map(x=>C[x]).join(" ");
+    later(() => { area.textContent = "عيد الترتيب"; t = now(); C.forEach((c,x) => mk(c, () => { if(x!==seq[i]) bad++; if(++i===5) submit(bad*10000+now()-t); }, "")); }, 2500);
   } else if(kind>=5){
     const show = (txt,id="clock") => { const d = document.createElement("div"); d.id = id; d.textContent = txt; area.append(d); return d; };
     if(kind===5 || kind===6){
@@ -672,7 +694,7 @@ function nextTurn(g){
   }));
   const i = (g.order.indexOf(g.uid)+1) % g.order.length;
   g.uid = g.order[i]; g.rolled = false; g.offer = null; g.bought = false; g.boost = false;
-  if(i===0){ g.round++; g.prices = makePrices(); if((g.round-1)%(g.cfg?.every||5)===0){ g.ch = g.round*10; g.kinds = shuffle([...CH.keys()]).slice(0,2); g.kind = g.kinds[0]; g.pts = null; g.win = null; } }
+  if(i===0){ g.round++; g.prices = makePrices(); if((g.round-1)%(g.cfg?.every||5)===0){ g.ch = (g.mseq||0)*100000 + g.round*10; g.kinds = shuffle([...CH.keys()]).slice(0,2); g.kind = g.kinds[0]; g.pts = null; g.win = null; } }
 }
 async function act2(change){
   const g = structuredClone(G); change(g);
@@ -686,6 +708,7 @@ function produce(p,l,round){
   if(v===3){ const others = KEYS.filter(k=>k!==l.t); p.r[others[Math.random()*others.length|0]]++; }
 }
 const CARD = {
+  nuke:["☢️ النووي","يدمر أرض عشوائية عند خصم وترجع للبيع",true], cannon:["💣 المدفع","يكسر قطعة من قارب خصم",true],
   storm:["🌪️ إعصار","ينزل مستوى أرض عند خصم",true], pirate:["🏴‍☠️ قرصنة","يسرق موردين أو 30 فلوس",true],
   shield:["🛡️ درع","يصد هجوم واحد تلقائياً",false], double:["✨ إنتاج مضاعف","إنتاجك مضاعف الجولة الجاية",false],
   gold:["🪙 كنز","تاخذ 60 فلوس",false], gift:["📦 شحنة","3 موارد عشوائية",false], tax:["🧾 ضريبة","تاخذ 20 من كل خصم ما عنده درع",false],
@@ -693,27 +716,50 @@ const CARD = {
 };
 const CARDPRICE = 40; let CARDLIMIT = 6;
 let target = "";
+const ART = {
+  nuke:'<path d="M50 62q-30 0-28-16 2-12 16-12 0-14 14-14t14 14q14 0 14 12 0 16-30 16z" fill="#ff8a3d"/><path d="M42 60h16l6 26H36z" fill="#ffd23f"/>',
+  cannon:'<path d="M22 58l44-30 10 15-42 30z" fill="#333a45"/><circle cx="34" cy="72" r="15" fill="#8a5a32"/><circle cx="80" cy="24" r="9" fill="#222"/>',
+  storm:'<path d="M20 24h60M28 38h48M36 52h34M44 66h22M50 80h10" stroke="#5b7fa6" stroke-width="9" stroke-linecap="round"/>',
+  pirate:'<circle cx="50" cy="42" r="24" fill="#fff" stroke="#222" stroke-width="3"/><circle cx="41" cy="42" r="6"/><circle cx="59" cy="42" r="6"/><path d="M22 68l56 20M78 68L22 88" stroke="#222" stroke-width="7"/>',
+  shield:'<path d="M50 14l32 12q0 46-32 64-32-18-32-64z" fill="#2a62c9"/><path d="M36 50l10 12 20-24" stroke="#fff" stroke-width="7" fill="none"/>',
+  double:'<text x="50" y="70" font-size="52" font-weight="900" text-anchor="middle" fill="#e8a400">×2</text>',
+  fix:'<path d="M30 80l32-34a18 18 0 1014-22l-10 12-10-8 10-12a18 18 0 00-20 26L20 70z" fill="#6d6a75"/>',
+  gold:'<path d="M18 46h64v38H18z" fill="#8a5a32"/><path d="M18 46q32-40 64 0z" fill="#c98d52"/><circle cx="50" cy="60" r="9" fill="#ffd23f"/>',
+  gift:'<path d="M20 40h60v44H20z" fill="#2f9e62"/><path d="M46 28h8v56h-8zM16 32h68v10H16z" fill="#ffd23f"/>',
+  tax:'<path d="M26 16h48v68l-8-6-8 6-8-6-8 6-8-6-8 6z" fill="#fff" stroke="#888"/><path d="M36 34h28M36 48h28M36 62h18" stroke="#c4161c" stroke-width="5"/>',
+  deal:'<circle cx="38" cy="50" r="24" fill="#ffd23f"/><circle cx="62" cy="50" r="24" fill="#e8a400" opacity=".85"/>'
+};
+const cardName = k => CARD[k][0].replace(/^\S+\s/,"");
+const cardSvg = (k,n,desc) => `<svg viewBox="0 0 100 ${desc?170:140}"><rect x="2" y="2" width="96" height="${desc?166:136}" rx="12" fill="${CARD[k][2]?"#c4303a":"#12809a"}" stroke="#fff" stroke-width="4"/><rect x="10" y="10" width="80" height="84" rx="10" fill="#ffefc9"/><g transform="translate(14 14) scale(.72)">${ART[k]}</g><text x="50" y="112" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">${cardName(k)}</text>${desc ? `<foreignObject x="10" y="118" width="80" height="46"><div xmlns="http://www.w3.org/1999/xhtml" style="font:800 8px Tajawal;color:#fff;text-align:center">${CARD[k][1]}</div></foreignObject>` : `<text x="50" y="130" font-size="13" fill="#ffe3a3" text-anchor="middle">×${n}</text>`}</svg>`;
 function drawCards(g){
   const me = g.p[uid], mine = g.uid===uid && !g.winner, box = $("cards");
   box.textContent = "";
-  const btn = (label,off,fn) => { const b = document.createElement("button"); b.textContent = label; b.disabled = off; b.onclick = fn; box.append(b); };
-  box.append(`البطاقات المشتراة ${me.bc||0} من ${CARDLIMIT}`);
-  btn(`🃏 اشترِ بطاقة بـ ${CARDPRICE}` + (g.bought && mine ? " (مرة بالدور)" : ""), !mine || g.bought || me.money<CARDPRICE || (me.bc||0)>=CARDLIMIT, () => act2(x => {
+  const buy = document.createElement("button");
+  buy.textContent = `اشترِ بطاقة بـ ${CARDPRICE} (${me.bc||0}/${CARDLIMIT})`;
+  buy.disabled = !mine || !!g.bought || me.money<CARDPRICE || (me.bc||0)>=CARDLIMIT;
+  buy.onclick = () => act2(x => {
     const m = x.p[uid], keys = Object.keys(CARD), k = keys[Math.random()*keys.length|0];
-    m.money -= CARDPRICE; m.bc = (m.bc||0)+1; sfx("card"); m.c = {...m.c, [k]:(m.c?.[k]||0)+1}; x.bought = true; coins();
-  }));
-  const rivals = g.order.filter(id=>id!==uid);
-  if(!rivals.includes(target)) target = rivals[0] || "";
-  if(me.c?.storm || me.c?.pirate){
-    const sel = document.createElement("select");
-    rivals.forEach(id => sel.add(new Option(g.p[id].name, id)));
-    sel.value = target; sel.onchange = () => target = sel.value;
-    box.append("الهدف: ", sel);
-  }
-  Object.entries(CARD).forEach(([k,[name,info]]) => {
-    const n = me.c?.[k] || 0;
-    if(n) btn(`${name} ×${n}: ${info}`, !mine || k==="shield", () => useCard(k));
+    m.money -= CARDPRICE; m.bc = (m.bc||0)+1; m.c = {...m.c, [k]:(m.c?.[k]||0)+1}; x.bought = true; sfx("card");
   });
+  const hand = document.createElement("div"); hand.id = "hand";
+  const held = Object.keys(CARD).filter(k=>me.c?.[k]);
+  held.forEach((k,i) => {
+    const b = document.createElement("button"); b.className = "mini"; b.innerHTML = cardSvg(k,me.c[k]);
+    b.style.transform = `rotate(${(i-(held.length-1)/2)*5}deg)`; b.onclick = () => openCard(k); hand.append(b);
+  });
+  box.append(buy, hand);
+}
+function openCard(k){
+  const v = $("cardview"), mine = G.uid===uid && !G.winner;
+  v.innerHTML = `<div class="bigcard">${cardSvg(k,0,true)}</div>`; v.hidden = false;
+  const rivals = G.order.filter(id=>id!==uid);
+  if(!rivals.includes(target)) target = rivals[0] || "";
+  if(CARD[k][2]){ const sel = document.createElement("select"); rivals.forEach(id=>sel.add(new Option(G.p[id].name,id))); sel.value = target; sel.onchange = () => target = sel.value; v.append(sel); }
+  const use = document.createElement("button"); use.className = "go";
+  use.textContent = k==="shield" ? "يشتغل تلقائياً" : mine ? "استخدم البطاقة" : "استخدمها في دورك";
+  use.disabled = !mine || k==="shield"; use.onclick = () => { v.hidden = true; useCard(k); };
+  const back = document.createElement("button"); back.textContent = "رجوع"; back.onclick = () => v.hidden = true;
+  v.append(use, back);
 }
 function useCard(k){
   let fail = "";
@@ -721,10 +767,15 @@ function useCard(k){
   if(CARD[k][2]){
     if(!foe) return say("ما فيه خصم");
     if(foe.hit===g.round) return say("هذا اللاعب انهاجم هالجولة، جرب غيره");
+    const owned = foe.lands.filter(l=>l.o), built = Object.keys(foe.boat).filter(q=>foe.boat[q]);
+    if(k==="nuke" && !owned.length) return say("ما عنده أرض");
+    if(k==="cannon" && !built.length) return say("ما عنده قطع قارب");
     const land = foe.lands.filter(l=>l.o && (l.v||1)>1).sort((a,b)=>(b.v||1)-(a.v||1))[0];
     if(k==="storm" && !land) return say("ما عنده أرض مطورة");
     foe.hit = g.round;
     if(foe.c?.shield){ foe.c.shield--; g.note = `درع ${foe.name} صد ${name}`; }
+    else if(k==="nuke"){ const l = owned[Math.random()*owned.length|0]; l.o = false; l.v = 1; l.dmg = false; g.boom = {id:target, i:foe.lands.indexOf(l), t:Date.now()}; g.note = `${name} دمر أرض ${foe.name}`; }
+    else if(k==="cannon"){ foe.boat[built[Math.random()*built.length|0]] = false; foe.ready = 0; g.note = `${name} كسر قطعة من قارب ${foe.name}`; }
     else if(k==="storm"){ land.v--; land.dmg = true; g.note = `${name} ضرب ${foe.name}`; }
     else {
       const r = KEYS.filter(x=>foe.r[x]).sort(()=>Math.random()-.5)[0];
@@ -858,7 +909,7 @@ $("trophies").onclick = () => {
 };
 $("settings").onclick = () => {
   const slider = (k,label) => `<p>${label}<br><input type="range" min="0" max="1" step="0.1" data-v="${k}" value="${vol[k]}"></p>`;
-  panel("الإعدادات", slider("all","🔊 الصوت العام") + slider("amb","🌊 الأمواج والعصافير") + `<p><b>الإصدار 4.3</b></p><p>مؤقت للدور، إعدادات للهوست، متطلبات قارب متغيرة، جولة استثنائية جديدة، خمس مهام بمكافآت، بطاقات جديدة وحد للشراء، ثلاث مستويات للبوتات، إنجازات، وأصوات جديدة.</p>`);
+  panel("الإعدادات", slider("all","🔊 الصوت العام") + slider("amb","🌊 الأمواج والعصافير") + `<p><b>الإصدار 5.0</b></p><p>مؤقت للدور، إعدادات للهوست، متطلبات قارب متغيرة، جولة استثنائية جديدة، خمس مهام بمكافآت، بطاقات جديدة وحد للشراء، ثلاث مستويات للبوتات، إنجازات، وأصوات جديدة.</p>`);
   $("pbody").querySelectorAll("input").forEach(i => i.oninput = () => {
     vol[i.dataset.v] = +i.value; muted = false; $("mute").textContent = "🔊";
     if(master){ master.gain.value = vol.all; amb.gain.value = vol.amb; }
@@ -903,6 +954,57 @@ render = function(g,r){
   if(g.winner && !fxNote.startsWith("win")) burst("🎉",40);
   fxCount = g.count; fxNote = g.winner ? "win" : note;
 };
+CH.push(["صيد الدوائر","اضغط 8 دوائر بأسرع وقت"],["الأكبر","اختر أكبر رقم 6 مرات"],["ذاكرة الألوان","احفظ الترتيب وعيده"]);
+FMT.push(v=>`${(v/1000).toFixed(1)} ث`, v=>`${(v/1000).toFixed(1)} ث`, v=>`${Math.floor(v/10000)} أخطاء`);
+RANGE.push([3500,8000],[4000,9000],[2000,15000]);
+let matchNo = 0, lastBoom = Date.now(), restarting = false;
+const PIC = {"🪵":'<path d="M3 8h15v10H3z" fill="#8a5a32"/><circle cx="18" cy="13" r="5" fill="#e0b074"/>',"🌾":'<path d="M12 22V4" stroke="#c98d12" stroke-width="3"/><path d="M5 5l7 6 7-6M5 11l7 6 7-6" stroke="#ffd23f" stroke-width="3" fill="none"/>',"⛓️":'<path d="M2 18L7 7h10l5 11z" fill="#cfd8e3" stroke="#56636f" stroke-width="2"/>',"🐑":'<ellipse cx="10" cy="12" rx="9" ry="7" fill="#fff" stroke="#999"/><circle cx="19" cy="9" r="4" fill="#333"/><path d="M6 18v4M14 18v4" stroke="#333" stroke-width="2"/>',"👷":'<circle cx="12" cy="10" r="5" fill="#f1c9a0"/><path d="M5 9a7 7 0 0114 0z" fill="#ffc400"/><path d="M4 23q1-8 8-8t8 8z" fill="#2563a8"/>',"💰":'<circle cx="12" cy="12" r="10" fill="#ffd23f" stroke="#b8860b" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="none" stroke="#b8860b" stroke-width="2"/>',"⛵":'<path d="M2 16h20l-4 6H6z" fill="#8a5a32"/><path d="M12 2l8 12h-8z" fill="#fff"/><path d="M11 4L5 14h6z" fill="#ff6b4a"/>'};
+const RX = new RegExp(`(${Object.keys(PIC).join("|")})`,"u");
+function paintIcons(root){
+  const w = document.createTreeWalker(root, 4), list = [];
+  while(w.nextNode()){ const n = w.currentNode; if(RX.test(n.data) && !n.parentElement.closest("option,script,style,svg")) list.push(n); }
+  list.forEach(n => n.replaceWith(...n.data.split(RX).map(part => {
+    if(!PIC[part]) return part;
+    const i = new Image(); i.className = "ic"; i.alt = part; i.src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${PIC[part]}</svg>`); return i;
+  })));
+}
+if(window.MutationObserver) new MutationObserver(() => paintIcons(document.body)).observe(document.body,{childList:true,subtree:true,characterData:true});
+function blast(){
+  if(!ac || muted) return;
+  const b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i] = (Math.random()*2-1)*Math.pow(1-i/d.length,2);
+  const src = ac.createBufferSource(), f = ac.createBiquadFilter(); src.buffer = b; f.type = "lowpass"; f.frequency.value = 500; src.connect(f).connect(master); src.start();
+}
+const preDeal = render;
+render = function(g,r){
+  preDeal(g,r);
+  if(!g.p?.[uid]) return;
+  const o = g.offer, box = $("offer"), ask = o && o.to===uid && !r.tr?.[o.id];
+  box.hidden = !ask;
+  if(ask && box.dataset.id!==o.id){
+    box.dataset.id = o.id; sfx("turn");
+    box.innerHTML = `<h1 style="display:block">${g.p[g.uid].name.replace(/[<&]/g,"")} يقايضك</h1><div class="deal"><div>يعطيك<br>${o.gn} ${icon(o.give)}</div><div>يطلب منك<br>${o.tn} ${icon(o.get)}</div></div>`;
+    [["✅ قبول","y","go"],["❌ رفض","n",""]].forEach(([t,v,c]) => { const b = document.createElement("button"); b.textContent = t; b.className = c; b.disabled = v==="y" && has(g.p[uid],o.get)<o.tn; b.onclick = () => { box.hidden = true; set(ref(db,`rooms/${code}/tr/${o.id}`),v); }; box.append(b); });
+  }
+  if(g.boom && g.boom.t>lastBoom){
+    lastBoom = g.boom.t; viewed = g.boom.id; preDeal(g,r);
+    const [x,y] = POS[g.boom.i];
+    $("board").insertAdjacentHTML("beforeend", [["#ff3d1f",60],["#ff9d2e",45],["#fff3a6",26]].map(([c,rad])=>`<circle class="boom" cx="${x}" cy="${y}" r="${rad}" fill="${c}"/>`).join(""));
+    blast();
+  }
+  if(!g.winner){ restarting = false; return; }
+  $("offer").hidden = $("cardview").hidden = true;
+  $("stats").innerHTML = "<table><tr><th>اللاعب</th><th>أراضي</th><th>💰</th><th>⛵</th><th>مبيعات</th><th>مقايضات</th></tr>" + g.order.map(id => { const p = g.p[id]; return `<tr><td>${p.name.replace(/[<&]/g,"")}</td><td>${p.lands.filter(l=>l.o).length}</td><td>${p.money}</td><td>${Object.values(p.boat).filter(Boolean).length}</td><td>${p.sold||0}</td><td>${p.tr||0}</td></tr>`; }).join("") + "</table>";
+  const key = "v"+(g.mseq||0), votes = r.ch?.[key] || {}, humans = Object.values(r.seats).filter(x=>x.online && g.p[x.uid]);
+  const yes = humans.filter(x=>votes[x.uid]).length;
+  $("again").textContent = `🔁 إعادة المباراة (${yes}/${humans.length})`; $("again").disabled = !!votes[uid];
+  $("again").onclick = () => set(ref(db,`rooms/${code}/ch/${key}/${uid}`),1).catch(e=>say(e.message));
+  if(r.meta.host===uid && !restarting && humans.length && yes===humans.length){
+    restarting = true; matchNo = (g.mseq||0)+1; botCount = g.order.filter(isBot).length;
+    setTimeout(startGame, 800);
+  }
+};
+$("menu2").onclick = () => location.href = location.pathname;
 const turn = () => act2(g => {
   if(g.rolled) return nextTurn(g);
   g.a = d6(); g.b = d6(); g.last = g.a+g.b; g.count++; g.rolled = true; g.note = "";
@@ -916,7 +1018,7 @@ async function startGame(){
   for(let i=1;i<=room;i++) list.push({uid:"bot"+i, name:"🤖 بوت "+i});
   const p = {}, lack = shuffle([...KEYS]);
   list.forEach((x,i) => p[x.uid] = {name:x.name, money:+$("c_money").value||100, boat:{hull:false,sail:false,engine:false,crew:false}, ready:0, lands:makeLands(lack[i%5]), r:{w:0,h:0,i:0,s:0,k:0}});
-  await set(ref(db,`rooms/${code}/game`), {uid, order:list.map(x=>x.uid), a:1, b:1, last:0, count:0, round:1, rolled:false, note:"", prices:makePrices(), p, diff:+$("diff").value||0, cfg:readCfg(), parts:makeParts(+$("c_boat").value||1), ch:0, mid:["g",...KEYS].map((t,i)=>({t, n:[8,4,5,9,10,6,11][i], o:""}))});
+  await set(ref(db,`rooms/${code}/game`), {uid, order:list.map(x=>x.uid), a:1, b:1, last:0, count:0, round:1, rolled:false, note:"", mseq:matchNo, prices:makePrices(), p, diff:+$("diff").value||0, cfg:readCfg(), parts:makeParts(+$("c_boat").value||1), ch:0, mid:["g",...KEYS].map((t,i)=>({t, n:[8,4,5,9,10,6,11][i], o:""}))});
   await update(ref(db,`rooms/${code}/meta`),{status:"playing"});
 }
 
