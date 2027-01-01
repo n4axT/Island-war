@@ -153,6 +153,8 @@ table{border-collapse:collapse;margin:8px}td,th{padding:4px 8px;border-bottom:1p
 #roundbar{display:flex;gap:6px;justify-content:center;align-items:center;margin:2px 0}
 #roundbar b{background:#063847aa;border-radius:999px;padding:2px 14px}body.playing #roundbar button{width:auto;margin:0;padding:3px 12px;font-size:.8rem}
 #bank{margin-top:6px}#bank .row{flex-wrap:wrap;justify-content:center}#bank .row button{width:30%}
+#toast{position:fixed;top:38%;left:24px;right:24px;z-index:4;background:#ffdf9e;color:#073b4c;border-radius:20px;padding:12px;font-weight:800;pointer-events:none;box-shadow:0 10px 30px #0007;animation:toast 2.6s both}
+@keyframes toast{0%{opacity:0;transform:scale(.6)}12%,80%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-30px)}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 </head>
@@ -182,11 +184,10 @@ table{border-collapse:collapse;margin:8px}td,th{padding:4px 8px;border-bottom:1p
   <button id="settings">⚙️ الإعدادات</button>
 </section>
 <section id="help" class="panel rise" hidden>
-  <p>كل لاعب له جزيرة فيها 8 أراضي، وتتوزع أنواعها عشوائياً.</p>
-  <p>اجمع الموارد، وطوّر أراضيك، وقايض أصحابك على اللي ينقصك.</p>
-  <p>طوّر أرضك: المستوى 2 يعطي موردين، والمستوى 3 يعطي ثلاثة ومعها مورد عشوائي.</p>
-  <p>ابنِ أجزاء قاربك الأربعة، وأول واحد يهرب يفوز.</p>
-  <p>اللعب نفسه يوصل في المراحل الجاية.</p>
+  <p>ارمِ النردين. كل أرض تملكها وطلع رقمها تعطيك مورد، وواحد وواحد يعطيك 50 فلوس.</p>
+  <p>بع مواردك للسفينة، واشترِ أراضي وطوّرها، وقايض على اللي ينقصك. البنك غالي ومخزونه محدود.</p>
+  <p>البطاقات من مخزون واحد للكل، وكل فترة جولة استثنائية، وفائزها ياخذ ذهب أو يفتح الجزيرة الوسطى.</p>
+  <p>ابنِ أجزاء قاربك الأربعة، وانتظر التركيب، وأول واحد يهرب يفوز.</p>
   <button class="back">رجوع</button>
 </section>
 <section id="home" class="rise" hidden>
@@ -239,11 +240,11 @@ import {getDatabase,ref,get,set,update,remove,onValue,onDisconnect,runTransactio
 
 // ضع إعدادات مشروعك هنا
 const firebaseConfig = {
-  apiKey: "AIzaSyAoPBeyFLL-KsvzxqVMoJwMRL1VL-k4_nA",
-  authDomain: "project-1-1b7fe.firebaseapp.com",
-  databaseURL: "https://project-1-1b7fe-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "project-1-1b7fe",
-  appId: "1:293724759004:web:29c9e351b8630ae3cfa519"
+  apiKey: "AIzaSyDGACHbB86yVJfb_SXbAgBFFUYNKezc6PE",
+  authDomain: "island-escape-4ff26.firebaseapp.com",
+  databaseURL: "https://island-escape-4ff26-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "island-escape-4ff26",
+  appId: "1:808101204126:web:f1253e7523685b56cf6b8f"
 };
 
 const $ = id => document.getElementById(id);
@@ -706,7 +707,7 @@ function nextTurn(g){
     if(!p.done?.[id] && ok(p)){ p.done = {...p.done,[id]:true}; p.money += prize; g.note = `${p.name} أنجز «${name}» +${prize}`; }
   }));
   const i = (g.order.indexOf(g.uid)+1) % g.order.length;
-  g.uid = g.order[i]; g.rolled = false; g.offer = null; g.bought = false; g.boost = false;
+  g.uid = g.order[i]; g.rolled = false; g.offer = null; g.botActed = false; g.bought = false; g.boost = false;
   if(i===0){ g.round++; g.prices = makePrices(); if((g.round-1)%(g.cfg?.every||5)===0){ g.ch = (g.mseq||0)*100000 + g.round*10; let deck = g.deck || []; if(deck.length<2) deck = [...deck, ...shuffle([...CH.keys()].filter(k=>!deck.includes(k)))]; g.kinds = deck.slice(0,2); g.deck = deck.slice(2); g.kind = g.kinds[0]; g.pts = null; g.win = null; } }
 }
 async function act2(change){
@@ -779,6 +780,7 @@ function openCard(k){
   v.append(use, back);
 }
 function useCard(k){
+  if(G.uid!==uid || G.winner) return say("استخدمها في دورك");
   let fail = "";
   const g = structuredClone(G), me = g.p[uid], foe = g.p[target], name = CARD[k][0];
   if(CARD[k][2]){
@@ -930,7 +932,7 @@ $("trophies").onclick = () => {
 };
 $("settings").onclick = () => {
   const slider = (k,label) => `<p>${label}<br><input type="range" min="0" max="1" step="0.1" data-v="${k}" value="${vol[k]}"></p>`;
-  panel("الإعدادات", slider("all","🔊 الصوت العام") + slider("amb","🌊 الأمواج والعصافير") + `<p><b>الإصدار 6.2</b></p><p>مؤقت للدور، إعدادات للهوست، متطلبات قارب متغيرة، جولة استثنائية جديدة، خمس مهام بمكافآت، بطاقات جديدة وحد للشراء، ثلاث مستويات للبوتات، إنجازات، وأصوات جديدة.</p>`);
+  panel("الإعدادات", slider("all","🔊 الصوت العام") + slider("amb","🌊 الأمواج والعصافير") + `<p><b>الإصدار 6.4</b></p><p>مؤقت للدور، إعدادات للهوست، متطلبات قارب متغيرة، جولة استثنائية جديدة، خمس مهام بمكافآت، بطاقات جديدة وحد للشراء، ثلاث مستويات للبوتات، إنجازات، وأصوات جديدة.</p>`);
   $("pbody").querySelectorAll("input").forEach(i => i.oninput = () => {
     vol[i.dataset.v] = +i.value; muted = false; $("mute").textContent = "🔊";
     if(master){ master.gain.value = vol.all; amb.gain.value = vol.amb; }
@@ -1057,6 +1059,51 @@ render = function(g,r){
     b.onclick = () => act2(x => { const m = x.p[uid]; if((x.bank??10)<=0 || m.money<BANKPRICE) return; m.money -= BANKPRICE; x.bank = (x.bank??10)-1; m.r[k]++; x.note = `${m.name} اشترى ${LAND[k][0]==="غابة"?"خشب":LAND[k][0]==="مزرعة"?"قمح":LAND[k][0]==="منجم"?"حديد":LAND[k][0]==="ماشية"?"غنم":"عامل"} من البنك`; coins(); });
     row.append(b); });
   box.replaceChildren(title, row);
+};
+// البوتات تتفاعل: بطاقات ضد المتصدر وعروض مقايضة
+function botMove(g){
+  const id = g.uid, m = g.p[id];
+  const score = x => Object.values(g.p[x].boat).filter(Boolean).length*10 + g.p[x].lands.filter(l=>l.o).length;
+  const foe = g.order.filter(x=>x!==id).sort((a,b)=>score(b)-score(a))[0], f = g.p[foe];
+  const chance = [.08,.18,.3][g.diff??1];
+  if(m.money>=CARDPRICE && (g.stock??10)>0 && f && f.hit!==g.round && Math.random()<chance){
+    m.money -= CARDPRICE; g.stock = (g.stock??10)-1;
+    const built = Object.keys(f.boat).filter(q=>f.boat[q]), land = f.lands.find(l=>l.o && (l.v||1)>1);
+    if(f.c?.shield){ f.c.shield--; f.hit = g.round; g.note = `درع ${f.name} صد هجوم ${m.name}`; }
+    else if(built.length){ f.boat[built[0]] = false; f.ready = 0; f.hit = g.round; g.note = `💣 ${m.name} كسر قطعة من قارب ${f.name}`; }
+    else if(land){ land.v--; land.dmg = true; f.hit = g.round; g.note = `🌪️ ${m.name} رمى إعصار على ${f.name}`; }
+    else { m.money += 60; g.note = `${m.name} لقى كنز`; }
+    return;
+  }
+  const humans = g.order.filter(x=>!isBot(x));
+  const need = KEYS.find(k => Object.entries(PARTS).some(([q,[,c]]) => !m.boat[q] && c[k]>m.r[k]));
+  const to = need && humans.find(x=>g.p[x].r[need]>0);
+  if(to && m.money>=40 && Math.random()<.5) g.offer = {id:"t"+Date.now(), to, give:"m", gn:40, get:need, tn:1};
+}
+const preBots = botRun;
+botRun = function(g,r){
+  if(r.meta.host!==uid || g.winner || g.ch) return;
+  if(isBot(g.uid) && g.offer && !isBot(g.offer.to)){
+    if(r.tr?.[g.offer.id]) return void setTimeout(settle,0);
+    if(!botT) botT = setTimeout(() => { botT = 0; if(G.offer && isBot(G.uid)) act2(x => { x.offer = null; }); }, 15000);
+    return;
+  }
+  if(isBot(g.uid) && g.rolled && !g.botActed){
+    if(!botT) botT = setTimeout(() => { botT = 0; if(isBot(G.uid) && !G.botActed) act2(x => { x.botActed = true; botMove(x); }); }, 900);
+    return;
+  }
+  preBots(g,r);
+};
+// إذا انرد على العرض نلغي مهلة الانتظار
+document.addEventListener("click", e => { if(e.target.closest("#offer button")){ clearTimeout(botT); botT = 0; } });
+let seenNote = "";
+const preToast = render;
+render = function(g,r){
+  preToast(g,r);
+  if(!g.note || g.note===seenNote) return;
+  seenNote = g.note; $("toast")?.remove();
+  const t = document.createElement("div"); t.id = "toast"; t.textContent = g.note; $("game").append(t);
+  setTimeout(() => t.remove(), 2600);
 };
 const turn = () => act2(g => {
   if(g.rolled) return nextTurn(g);
